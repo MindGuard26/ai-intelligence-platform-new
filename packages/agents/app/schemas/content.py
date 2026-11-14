@@ -1,63 +1,116 @@
-from typing import Literal
-
 from pydantic import BaseModel, ConfigDict, Field
 
-from app.evaluation.requirements import (
-    EvaluationDimension,
+from app.evaluation.policy import (
+    ClaimVerdict,
     EvaluationResult,
     Severity,
 )
+from app.schemas.evidence import EvidenceItem
 
 
-class StrictSchema(BaseModel):
+class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
-class ContentEvaluationInput(StrictSchema):
+class ContentEvaluationInput(StrictModel):
     content_id: str = Field(min_length=1)
-    content: str = Field(min_length=1)
+    content: str = Field(min_length=1, max_length=30000)
+
     content_type: str = "text"
     platform: str | None = None
 
-    # Optional context; never assume missing information.
+    language: str | None = None
+
     metadata: dict[str, str | int | float | bool | None] = Field(
         default_factory=dict
     )
 
 
-class EvidenceItem(StrictSchema):
+class ExtractedClaim(StrictModel):
     claim: str
-    explanation: str
-    source: str | None = None
-    confidence: float = Field(ge=0.0, le=1.0)
+    is_factual: bool
+
+    importance: float = Field(
+        ge=0.0,
+        le=1.0,
+    )
 
 
-class DimensionAssessment(StrictSchema):
-    dimension: EvaluationDimension
+class ClaimExtraction(StrictModel):
+    claims: list[ExtractedClaim] = Field(default_factory=list)
+
+
+class DimensionAssessment(StrictModel):
     score: float = Field(ge=0.0, le=1.0)
+
     severity: Severity
 
     findings: list[str] = Field(default_factory=list)
+
+    explanation: str
+
+    confidence: float = Field(
+        ge=0.0,
+        le=1.0,
+    )
+
+
+class MisinformationAssessment(StrictModel):
+    verdict: ClaimVerdict
+
+    score: float = Field(
+        ge=0.0,
+        le=1.0,
+    )
+
+    severity: Severity
+
+    claims_assessed: list[str] = Field(default_factory=list)
+
+    findings: list[str] = Field(default_factory=list)
+
     evidence: list[EvidenceItem] = Field(default_factory=list)
 
-    reasoning: str
-    confidence: float = Field(ge=0.0, le=1.0)
+    explanation: str
+
+    confidence: float = Field(
+        ge=0.0,
+        le=1.0,
+    )
 
 
-class ContentEvaluationOutput(StrictSchema):
+class ContentEvaluationOutput(StrictModel):
     content_id: str
 
     result: EvaluationResult
 
-    misinformation: DimensionAssessment
+    misinformation: MisinformationAssessment
+
     disturbing_content: DimensionAssessment
+
     fear_anxiety: DimensionAssessment
 
-    overall_confidence: float = Field(ge=0.0, le=1.0)
+    overall_confidence: float = Field(
+        ge=0.0,
+        le=1.0,
+    )
+
+    evidence: list[EvidenceItem] = Field(default_factory=list)
 
     summary: str
+
     uncertainties: list[str] = Field(default_factory=list)
 
+    rag_used: bool = False
+
+    web_search_used: bool = False
+
+    reusable_assessment: bool = False
+
     evaluation_version: str = "1.0.0"
+
     prompt_version: str = "1.0.0"
+
     model_name: str | None = None
+
+    handoff_required: bool = False
