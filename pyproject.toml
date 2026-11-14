@@ -7,4 +7,5 @@ dependencies = []
 [tool.uv.workspace]
 members = [
     "packages/rag",
+    "packages/agents",
 ]
