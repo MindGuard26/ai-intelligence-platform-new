@@ -14,7 +14,7 @@ services:
       HF_HOME: /root/.cache/huggingface
 
     volumes:
-      - uploads-data:/app/packages/rag/app/uploads
+      - uploads-data:/app/app/uploads
       - hf-cache:/root/.cache/huggingface
 
     depends_on:
@@ -35,7 +35,7 @@ services:
       HF_HOME: /root/.cache/huggingface
 
     volumes:
-      - uploads-data:/app/packages/rag/app/uploads
+      - uploads-data:/app/app/uploads
       - hf-cache:/root/.cache/huggingface
 
     depends_on:
