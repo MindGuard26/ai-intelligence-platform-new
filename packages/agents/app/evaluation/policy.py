@@ -41,13 +41,10 @@ class ScoringPolicy:
 
         if score < 0.10:
             return Severity.NONE
-
         if score < 0.30:
             return Severity.LOW
-
         if score < 0.60:
             return Severity.MODERATE
-
         if score < 0.85:
             return Severity.HIGH
 
@@ -72,17 +69,7 @@ class ScoringPolicy:
         if any(not 0.0 <= score <= 1.0 for score in scores):
             raise ValueError("All scores must be between 0 and 1.")
 
-        if confidence < settings.MINIMUM_CONFIDENCE:
-            return EvaluationResult.INCONCLUSIVE
-
-        misinformation_hit = (
-            misinformation_verdict in {
-                ClaimVerdict.REFUTED,
-                ClaimVerdict.MIXED,
-            }
-            and misinformation >= settings.MISINFORMATION_THRESHOLD
-        )
-
+        # Independent disturbing/fear indicators can trigger HIT.
         disturbing_hit = (
             disturbing >= settings.DISTURBING_THRESHOLD
         )
@@ -91,10 +78,24 @@ class ScoringPolicy:
             fear_anxiety >= settings.FEAR_ANXIETY_THRESHOLD
         )
 
-        if misinformation_hit or disturbing_hit or fear_hit:
-            return EvaluationResult.HIT
+        # Factual misinformation requires a supported factual verdict.
+        misinformation_hit = (
+            misinformation_verdict in {
+                ClaimVerdict.REFUTED,
+                ClaimVerdict.MIXED,
+            }
+            and misinformation >= settings.MISINFORMATION_THRESHOLD
+        )
 
-        # A claim that cannot be verified is not automatically false.
+        # A high-confidence harmful-content signal can independently
+        # trigger HIT. Low-confidence signals cannot.
+        if confidence >= settings.MINIMUM_CONFIDENCE:
+            if misinformation_hit or disturbing_hit or fear_hit:
+                return EvaluationResult.HIT
+
+        if confidence < settings.MINIMUM_CONFIDENCE:
+            return EvaluationResult.INCONCLUSIVE
+
         if misinformation_verdict == ClaimVerdict.UNVERIFIED:
             return EvaluationResult.INCONCLUSIVE
 

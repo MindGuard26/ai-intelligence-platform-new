@@ -70,6 +70,12 @@ class RAGRecord(BaseModel):
 
     is_verified: bool = False
     verified_at: str | None = None
+    
+    is_synthetic: bool | None = None
+
+    verified_by: str | None = None
+
+    assessment_expires_at: str | None = None
 
     @field_validator("labels")
     @classmethod
