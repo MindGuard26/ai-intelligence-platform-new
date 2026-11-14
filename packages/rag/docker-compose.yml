@@ -1,8 +1,8 @@
 services:
   api:
     build:
-      context: .
-      dockerfile: docker/fastapi/Dockerfile
+      context: ../..
+      dockerfile: packages/rag/docker/fastapi/Dockerfile
 
     ports:
       - "8000:8000"
@@ -14,7 +14,7 @@ services:
       HF_HOME: /root/.cache/huggingface
 
     volumes:
-      - uploads-data:/app/app/uploads
+      - uploads-data:/app/packages/rag/app/uploads
       - hf-cache:/root/.cache/huggingface
 
     depends_on:
@@ -25,8 +25,8 @@ services:
 
   worker:
     build:
-      context: .
-      dockerfile: docker/worker/Dockerfile
+      context: ../..
+      dockerfile: packages/rag/docker/worker/Dockerfile
 
     env_file:
       - .env
@@ -35,7 +35,7 @@ services:
       HF_HOME: /root/.cache/huggingface
 
     volumes:
-      - uploads-data:/app/app/uploads
+      - uploads-data:/app/packages/rag/app/uploads
       - hf-cache:/root/.cache/huggingface
 
     depends_on:

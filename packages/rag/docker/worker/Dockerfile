@@ -1,13 +1,21 @@
-FROM python:3.12-slim
+FROM python:3.13-slim
 
 WORKDIR /app
 
-RUN pip install uv
+RUN pip install --no-cache-dir uv
 
 COPY pyproject.toml uv.lock ./
+COPY packages/rag/pyproject.toml packages/rag/pyproject.toml
 
-RUN uv sync --frozen
+RUN uv sync \
+    --project packages/rag \
+    --frozen \
+    --no-install-workspace \
+    --python 3.13
 
-COPY . .
+COPY packages/rag/app ./packages/rag/app
 
-CMD ["uv", "run", "python", "-m", "app.workers.worker"]
+ENV PYTHONPATH=/app/packages/rag
+ENV PYTHONUNBUFFERED=1
+
+CMD ["uv", "run", "--project", "/app/packages/rag", "--no-sync", "python", "-m", "app.workers.worker"]
