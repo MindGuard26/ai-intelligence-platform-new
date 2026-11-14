@@ -1,22 +1,44 @@
-from langchain_openai import ChatOpenAI
+from langchain_core.language_models.chat_models import BaseChatModel
 
-from app.models.config import get_model_settings
+from app.config.settings import settings
 
 
-def create_chat_model() -> ChatOpenAI:
-    settings = get_model_settings()
+def create_chat_model() -> BaseChatModel:
 
-    if not settings.api_key:
+    api_key = settings.API_KEY.get_secret_value()
+
+    if not api_key:
         raise ValueError(
-            "AGENT_API_KEY is required to initialize the evaluation model."
+            "AGENT_API_KEY is required."
         )
 
-    return ChatOpenAI(
-        model=settings.model_name,
-        api_key=settings.api_key,
-        base_url=settings.base_url,
-        temperature=settings.temperature,
-        timeout=settings.timeout,
-        max_retries=settings.max_retries,
-        max_tokens=settings.max_output_tokens,
+    if settings.MODEL_PROVIDER == "groq":
+
+        from langchain_groq import ChatGroq
+
+        return ChatGroq(
+            model=settings.MODEL_NAME,
+            api_key=api_key,
+            temperature=settings.TEMPERATURE,
+            timeout=settings.REQUEST_TIMEOUT,
+            max_retries=settings.MAX_RETRIES,
+            max_tokens=settings.MAX_OUTPUT_TOKENS,
+        )
+
+    if settings.MODEL_PROVIDER == "openai":
+
+        from langchain_openai import ChatOpenAI
+
+        return ChatOpenAI(
+            model=settings.MODEL_NAME,
+            api_key=api_key,
+            base_url=settings.BASE_URL,
+            temperature=settings.TEMPERATURE,
+            timeout=settings.REQUEST_TIMEOUT,
+            max_retries=settings.MAX_RETRIES,
+            max_tokens=settings.MAX_OUTPUT_TOKENS,
+        )
+
+    raise ValueError(
+        f"Unsupported model provider: {settings.MODEL_PROVIDER}"
     )

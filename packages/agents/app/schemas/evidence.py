@@ -1,3 +1,5 @@
+from typing import Any
+
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.evaluation.policy import EvidenceSourceType
@@ -31,9 +33,9 @@ class EvidenceItem(StrictModel):
 
 
 class RAGRecord(StrictModel):
-    record_id: str | None = None
+    text: str = Field(min_length=1)
 
-    text: str
+    record_id: str | None = None
     verdict: str | None = None
     topic: str | None = None
 
@@ -42,12 +44,24 @@ class RAGRecord(StrictModel):
 
     labels: dict[str, float] = Field(default_factory=dict)
 
-    similarity_score: float = Field(
+    document_id: str | None = None
+    file_name: str | None = None
+    file_type: str | None = None
+
+    similarity_score: float | None = Field(
+        default=None,
         ge=0.0,
         le=1.0,
     )
 
-    document_id: str | None = None
+    # Reusable assessment metadata.
+    content_hash: str | None = None
+    assessment_version: str | None = None
+    assessment: dict[str, Any] | None = None
+
+    # Do not trust old dataset records by default.
+    is_verified: bool = False
+    verified_at: str | None = None
 
 
 class RAGSearchResult(StrictModel):
