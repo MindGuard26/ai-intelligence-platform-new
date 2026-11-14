@@ -206,15 +206,20 @@ Determine whether the RAG evidence is sufficient.
 
         expected_hash = calculate_content_hash(content)
 
+        now = datetime.now(timezone.utc)
+
         for record in records:
 
             if not is_exact_match(content, record.text):
                 continue
 
+            if record.is_synthetic is not False:
+                continue
+
             if not record.is_verified:
                 continue
 
-            if not record.verified_at:
+            if not record.verified_at or not record.verified_by:
                 continue
 
             if not record.content_hash:
@@ -238,10 +243,37 @@ Determine whether the RAG evidence is sufficient.
             if not record.source or not record.evidence:
                 continue
 
+            # Validate verification timestamp.
+            try:
+                verified_at = datetime.fromisoformat(
+                    record.verified_at.replace("Z", "+00:00")
+                )
+            except ValueError:
+                continue
+
+            if verified_at.tzinfo is None:
+                continue
+
+            if verified_at > now:
+                continue
+
+            # Check optional expiry.
+            if record.assessment_expires_at:
+                try:
+                    expires_at = datetime.fromisoformat(
+                        record.assessment_expires_at.replace(
+                            "Z", "+00:00"
+                        )
+                    )
+                except ValueError:
+                    continue
+
+                if expires_at.tzinfo is None or expires_at <= now:
+                    continue
+
             return record
 
         return None
-
     async def assess_rag_sufficiency(
         self,
         claims: list[str],
@@ -370,48 +402,94 @@ Determine whether the RAG evidence is sufficient.
         web_results: list[WebSearchResult],
     ) -> tuple[list[EvidenceItem], list[str]]:
 
-        valid_rag_ids = {
-            record.record_id
+        rag_by_record_id = {
+            record.record_id: record
             for record in rag_records
             if record.record_id
         }
 
-        valid_document_ids = {
-            record.document_id
+        rag_by_document_id = {
+            record.document_id: record
             for record in rag_records
             if record.document_id
         }
 
-        valid_web_urls = {
-            result.url
+        web_by_url = {
+            result.url: result
             for result in web_results
         }
 
         valid_evidence: list[EvidenceItem] = []
         errors: list[str] = []
+        seen: set[tuple] = set()
 
         for item in evidence:
 
-            valid = False
+            hydrated = None
 
             if item.source_type.value == "RAG":
-                valid = (
-                    item.record_id in valid_rag_ids
-                    or item.document_id in valid_document_ids
-                )
+
+                record = None
+
+                if item.record_id:
+                    record = rag_by_record_id.get(item.record_id)
+
+                if record is None and item.document_id:
+                    record = rag_by_document_id.get(item.document_id)
+
+                if record is not None:
+                    hydrated = EvidenceItem(
+                        source_type=item.source_type,
+                        text=record.evidence or record.text,
+                        source_name=record.source,
+                        record_id=record.record_id,
+                        document_id=record.document_id,
+                        similarity_score=record.similarity_score,
+                        retrieved_at=datetime.now(
+                            timezone.utc
+                        ).isoformat(),
+                        supports_claim=item.supports_claim,
+                        reliability_notes=(
+                            "Retrieved from the configured RAG evidence store."
+                        ),
+                    )
 
             elif item.source_type.value == "WEB":
-                valid = item.source_url in valid_web_urls
 
-            if valid:
-                valid_evidence.append(item)
-            else:
+                result = web_by_url.get(item.source_url)
+
+                if result is not None:
+                    hydrated = EvidenceItem(
+                        source_type=item.source_type,
+                        text=result.content,
+                        source_name=result.title,
+                        source_url=result.url,
+                        published_at=result.published_at,
+                        retrieved_at=datetime.now(
+                            timezone.utc
+                        ).isoformat(),
+                        supports_claim=item.supports_claim,
+                    )
+
+            if hydrated is None:
                 errors.append(
                     "An unsupported evidence reference was rejected."
                 )
+                continue
+
+            identity = (
+                hydrated.source_type.value,
+                hydrated.record_id,
+                hydrated.document_id,
+                hydrated.source_url,
+            )
+
+            if identity not in seen:
+                seen.add(identity)
+                valid_evidence.append(hydrated)
 
         return valid_evidence, errors
-
+   
     async def evaluate(
         self,
         evaluation_input: ContentEvaluationInput,
@@ -471,13 +549,48 @@ Determine whether the RAG evidence is sufficient.
                 response
             )
 
-        # Validate every model-generated citation against actual sources.
-        valid_evidence, citation_errors = (
+        top_level_evidence, top_level_errors = (
             self.validate_evidence_references(
                 response.evidence,
                 rag_records,
                 web_results,
             )
+        )
+
+        misinformation_evidence, misinformation_errors = (
+            self.validate_evidence_references(
+                response.misinformation.evidence,
+                rag_records,
+                web_results,
+            )
+        )
+
+        valid_evidence = top_level_evidence
+
+        existing_ids = {
+            (
+                item.source_type.value,
+                item.record_id,
+                item.document_id,
+                item.source_url,
+            )
+            for item in valid_evidence
+        }
+
+        for item in misinformation_evidence:
+            identity = (
+                item.source_type.value,
+                item.record_id,
+                item.document_id,
+                item.source_url,
+            )
+
+            if identity not in existing_ids:
+                existing_ids.add(identity)
+                valid_evidence.append(item)
+
+        citation_errors = (
+            top_level_errors + misinformation_errors
         )
 
         uncertainties = list(response.uncertainties)

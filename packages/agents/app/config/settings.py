@@ -54,6 +54,8 @@ class Settings(BaseSettings):
     WEB_SEARCH_ENABLED: bool = True
 
     TAVILY_API_KEY: SecretStr | None = None
+    
+    WEB_SEARCH_DEPTH: Literal["basic", "advanced"] = "advanced"
 
     WEB_SEARCH_MAX_RESULTS: int = Field(
         default=5,

@@ -41,6 +41,9 @@ class ContentGraphState(TypedDict, total=False):
     handoff: dict[str, Any] | None
 
     error: str | None
+    
+    rag_diagnostics: list[dict[str, Any]]
+    web_diagnostics: list[dict[str, Any]]
 
 
 class ContentEvaluationGraph:
@@ -178,15 +181,22 @@ class ContentEvaluationGraph:
             return {
                 "rag_records": [],
                 "rag_errors": [],
+                "rag_diagnostics": [],
                 "rag_used": False,
             }
 
         try:
             records, errors = (
-                await self.evaluator.retrieve_rag_evidence(
-                    claims
-                )
+                await self.evaluator.retrieve_rag_evidence(claims)
             )
+
+            diagnostics = [
+                {
+                    "status": "partial_failure" if errors else "success",
+                    "retrieved_records": len(records),
+                    "error_count": len(errors),
+                }
+            ]
 
             return {
                 "rag_records": [
@@ -194,6 +204,7 @@ class ContentEvaluationGraph:
                     for record in records
                 ],
                 "rag_errors": errors,
+                "rag_diagnostics": diagnostics,
                 "rag_used": bool(records),
             }
 
@@ -203,9 +214,15 @@ class ContentEvaluationGraph:
                 "rag_errors": [
                     f"RAG retrieval failed: {type(exc).__name__}"
                 ],
+                "rag_diagnostics": [
+                    {
+                        "status": "failed",
+                        "error_type": type(exc).__name__,
+                    }
+                ],
                 "rag_used": False,
             }
-
+            
     def route_after_rag(
         self,
         state: ContentGraphState,
@@ -302,6 +319,7 @@ class ContentEvaluationGraph:
             return {
                 "web_results": [],
                 "web_errors": [],
+                "web_diagnostics": [],
                 "web_search_used": False,
             }
 
@@ -310,12 +328,21 @@ class ContentEvaluationGraph:
                 claims
             )
 
+            diagnostics = [
+                {
+                    "status": "partial_failure" if errors else "success",
+                    "retrieved_results": len(results),
+                    "error_count": len(errors),
+                }
+            ]
+
             return {
                 "web_results": [
                     result.model_dump()
                     for result in results
                 ],
                 "web_errors": errors,
+                "web_diagnostics": diagnostics,
                 "web_search_used": bool(results),
             }
 
@@ -325,9 +352,15 @@ class ContentEvaluationGraph:
                 "web_errors": [
                     f"Web search failed: {type(exc).__name__}"
                 ],
+                "web_diagnostics": [
+                    {
+                        "status": "failed",
+                        "error_type": type(exc).__name__,
+                    }
+                ],
                 "web_search_used": False,
             }
-
+            
     async def evaluate_content(
         self,
         state: ContentGraphState,
@@ -499,8 +532,10 @@ class ContentEvaluationGraph:
                 "user_id": user_id,
                 "rag_records": [],
                 "rag_errors": [],
+                "rag_diagnostics": [],
                 "web_results": [],
                 "web_errors": [],
+                "web_diagnostics": [],
                 "rag_used": False,
                 "web_search_used": False,
                 "rag_sufficient": False,

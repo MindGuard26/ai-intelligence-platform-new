@@ -33,12 +33,10 @@ class RAGSearchAdapter:
 
         elif isinstance(data, dict):
 
-            # Your current single-record response.
             if "text" in data:
                 raw_records = [data]
                 status = "completed"
 
-            # Future structured API response.
             elif "records" in data:
                 raw_records = data["records"]
                 status = data.get("status", "completed")
@@ -49,18 +47,22 @@ class RAGSearchAdapter:
 
             else:
                 raise RAGResponseError(
-                    "RAG response does not contain a record, "
-                    "'records', or 'results'."
+                    "RAG response contains no records or results."
                 )
 
         else:
             raise RAGResponseError(
-                "RAG response must be a JSON object or array."
+                "RAG response must be an object or array."
             )
 
         if not isinstance(raw_records, list):
             raise RAGResponseError(
                 "RAG records must be a list."
+            )
+
+        if not isinstance(status, str):
+            raise RAGResponseError(
+                "RAG response status must be a string."
             )
 
         records = []
@@ -72,23 +74,22 @@ class RAGSearchAdapter:
                     f"Invalid RAG record at index {index}."
                 )
 
-            # Preserve the actual returned fields.
             try:
-                records.append(
-                    RAGRecord.model_validate(item)
-                )
+                record = RAGRecord.model_validate(item)
 
             except Exception as exc:
                 raise RAGResponseError(
-                    f"Invalid RAG record at index {index}: {exc}"
+                    f"Invalid RAG record at index {index}."
                 ) from exc
+
+            records.append(record)
 
         return RAGSearchResult(
             query=query,
             records=records,
             status=status,
         )
-
+    
     async def search(
         self,
         query: str,
@@ -152,11 +153,12 @@ class RAGSearchAdapter:
                 f"RAG returned HTTP {exc.response.status_code}."
             ) from exc
 
-        except (
-            httpx.TimeoutException,
-            httpx.ConnectError,
-            httpx.RequestError,
-        ) as exc:
+        except httpx.TimeoutException as exc:
             raise RAGUnavailableError(
-                f"RAG retrieval failed: {exc}"
+                "RAG retrieval timed out."
+            ) from exc
+
+        except httpx.RequestError as exc:
+            raise RAGUnavailableError(
+                "RAG service could not be reached."
             ) from exc
