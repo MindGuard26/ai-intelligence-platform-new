@@ -17,6 +17,7 @@ ALLOWED_EXTENSIONS = {
     ".pdf",
     ".txt",
     ".md",
+    ".json",
 }
 
 

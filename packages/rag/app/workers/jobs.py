@@ -1,3 +1,4 @@
+
 from math import ceil
 from pathlib import Path
 
@@ -19,80 +20,74 @@ def index_document(
 ) -> None:
 
     try:
+        extension = Path(original_filename).suffix.lower()
+        is_json = extension == ".json"
 
+        # Load dataset/document
         print_event(
             RAGEvent(
                 type=EventType.LOADER,
-                message="Loading document...",
+                message=f"Loading {extension} file...",
             )
         )
 
         loader = LoaderFactory.get_loader(file_path)
         documents = loader.load(file_path)
 
+        if not documents:
+            raise ValueError("No content found in the file.")
+
         print_event(
             RAGEvent(
                 type=EventType.LOADER,
-                message=f"Loaded {len(documents)} page(s).",
+                message=f"Loaded {len(documents)} records/pages.",
             )
         )
+
+        # JSON: preserve each object as one document.
+        # Other formats: retain the existing chunking pipeline.
+        if not is_json:
+            documents = DocumentChunker().split(
+                documents,
+                on_event=print_event,
+            )
 
         if not documents:
-            raise ValueError("No content found in the document.")
+            raise ValueError("No indexable documents were generated.")
 
-        chunker = DocumentChunker()
+        # Attach ingestion metadata
+        for index, document in enumerate(documents):
 
-        chunks = chunker.split(
-            documents,
-            on_event=print_event,
-        )
-
-        if not chunks:
-            raise ValueError("No chunks were generated.")
-
-        #
-        # Attach metadata
-        #
-        for index, chunk in enumerate(chunks):
-
-            chunk.metadata["document_id"] = document_id
-
-            chunk.metadata["file_name"] = original_filename
-
-            chunk.metadata["storage_path"] = file_path
-
-            chunk.metadata["chunk_index"] = index
-
-            chunk.metadata["file_type"] = (
-                Path(original_filename)
-                .suffix
-                .lower()
+            document.metadata.update(
+                {
+                    "document_id": document_id,
+                    "file_name": original_filename,
+                    "storage_path": file_path,
+                    "file_type": extension,
+                }
             )
 
-        #
+            if not is_json:
+                document.metadata["chunk_index"] = index
+
         # Initialize services
-        #
-        embedding_provider = EmbeddingFactory.get_langchain_embedding()
-
+        embedding_provider = EmbeddingFactory.get_provider()
         point_builder = PointBuilderFactory.get_builder()
-
         vector_store = VectorStoreFactory.get_store()
-
         batcher = BatcherFactory.get_batcher()
 
         vector_store.create_collection()
 
         batch_size = settings.EMBEDDING_BATCH_SIZE
+        total_batches = ceil(len(documents) / batch_size)
 
-        total_batches = ceil(
-            len(chunks) / batch_size
-        )
-        
+        item_name = "records" if is_json else "chunks"
+
         print_event(
             RAGEvent(
                 type=EventType.BATCH,
                 message=(
-                    f"Processing {len(chunks)} chunks "
+                    f"Processing {len(documents)} {item_name} "
                     f"in {total_batches} batches."
                 ),
             )
@@ -100,14 +95,9 @@ def index_document(
 
         total_vectors = 0
 
-        #
         # Process batches
-        #
-        for batch_number, chunk_batch in enumerate(
-            batcher.batch(
-                chunks,
-                batch_size,
-            ),
+        for batch_number, document_batch in enumerate(
+            batcher.batch(documents, batch_size),
             start=1,
         ):
 
@@ -115,9 +105,8 @@ def index_document(
                 RAGEvent(
                     type=EventType.BATCH,
                     message=(
-                        f"Starting batch "
-                        f"{batch_number}/{total_batches} "
-                        f"({len(chunk_batch)} chunks)."
+                        f"Starting batch {batch_number}/{total_batches} "
+                        f"({len(document_batch)} {item_name})."
                     ),
                 )
             )
@@ -130,27 +119,28 @@ def index_document(
             )
 
             texts = [
-                chunk.page_content
-                for chunk in chunk_batch
+                document.page_content
+                for document in document_batch
             ]
 
-            vectors = embedding_provider.embed_documents(
-                texts
-            )
+            vectors = embedding_provider.embed_documents(texts)
+
+            if len(vectors) != len(document_batch):
+                raise RuntimeError(
+                    "Embedding count does not match document count."
+                )
 
             total_vectors += len(vectors)
 
             print_event(
                 RAGEvent(
                     type=EventType.EMBEDDING,
-                    message=(
-                        f"Generated {len(vectors)} embeddings."
-                    ),
+                    message=f"Generated {len(vectors)} embeddings.",
                 )
             )
 
             points = point_builder.build(
-                chunk_batch,
+                document_batch,
                 vectors,
             )
 
@@ -158,7 +148,7 @@ def index_document(
                 points,
                 on_event=print_event,
             )
-            
+
             print_event(
                 RAGEvent(
                     type=EventType.BATCH,
@@ -168,7 +158,6 @@ def index_document(
                     ),
                 )
             )
-
 
         print_event(
             RAGEvent(
@@ -184,14 +173,14 @@ def index_document(
             )
         )
 
-
         print("=" * 60)
         print("Indexing Completed")
-        print(f"Document ID   : {document_id}")
-        print(f"Pages Loaded  : {len(documents)}")
-        print(f"Chunks Created: {len(chunks)}")
-        print(f"Vectors       : {total_vectors}")
-        print(f"Batches       : {total_batches}")
+        print(f"Document ID : {document_id}")
+        print(f"File        : {original_filename}")
+        print(f"File Type   : {extension}")
+        print(f"Items       : {len(documents)}")
+        print(f"Vectors     : {total_vectors}")
+        print(f"Batches     : {total_batches}")
         print("Stored successfully in Qdrant.")
         print("=" * 60)
 

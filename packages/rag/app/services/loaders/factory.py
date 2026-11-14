@@ -4,11 +4,14 @@ from app.services.loaders.base import BaseDocumentLoader
 from app.services.loaders.markdown import MarkdownDocumentLoader
 from app.services.loaders.pdf import PDFDocumentLoader
 from app.services.loaders.text import TextDocumentLoader
+from app.services.loaders.json import JSONDatasetLoader
+
 
 
 class LoaderFactory:
 
     _loaders = {
+        ".json": JSONDatasetLoader,
         ".pdf": PDFDocumentLoader,
         ".txt": TextDocumentLoader,
         ".md": MarkdownDocumentLoader,
