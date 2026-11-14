@@ -41,3 +41,5 @@ yarn-error.log*
 
 # Extras
 writer.py
+project_dump_agents.txt
+project_dump_rag.txt
