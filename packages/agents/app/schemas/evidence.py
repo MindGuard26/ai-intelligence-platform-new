@@ -1,6 +1,12 @@
+
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_validator,
+)
 
 from app.evaluation.policy import EvidenceSourceType
 
@@ -13,6 +19,7 @@ class EvidenceItem(StrictModel):
     source_type: EvidenceSourceType
 
     text: str = Field(min_length=1)
+
     source_name: str | None = None
     source_url: str | None = None
 
@@ -32,7 +39,10 @@ class EvidenceItem(StrictModel):
     reliability_notes: str | None = None
 
 
-class RAGRecord(StrictModel):
+class RAGRecord(BaseModel):
+    # Ignore internal fields such as storage_path.
+    model_config = ConfigDict(extra="ignore")
+
     text: str = Field(min_length=1)
 
     record_id: str | None = None
@@ -54,20 +64,28 @@ class RAGRecord(StrictModel):
         le=1.0,
     )
 
-    # Reusable assessment metadata.
     content_hash: str | None = None
     assessment_version: str | None = None
     assessment: dict[str, Any] | None = None
 
-    # Do not trust old dataset records by default.
     is_verified: bool = False
     verified_at: str | None = None
+
+    @field_validator("labels")
+    @classmethod
+    def validate_labels(cls, labels: dict[str, float]):
+        for name, score in labels.items():
+            if not 0.0 <= score <= 1.0:
+                raise ValueError(
+                    f"Label '{name}' must be between 0 and 1."
+                )
+
+        return labels
 
 
 class RAGSearchResult(StrictModel):
     query: str
     records: list[RAGRecord] = Field(default_factory=list)
-
     status: str = "completed"
 
     @property
@@ -80,3 +98,15 @@ class WebSearchResult(StrictModel):
     url: str
     content: str
     published_at: str | None = None
+
+
+class RAGEvidenceSufficiency(StrictModel):
+    sufficient: bool
+
+    reason: str = Field(min_length=1)
+
+    covered_claims: list[str] = Field(default_factory=list)
+
+    unsupported_claims: list[str] = Field(default_factory=list)
+
+    confidence: float = Field(ge=0.0, le=1.0)
