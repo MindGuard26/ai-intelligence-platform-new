@@ -55,7 +55,7 @@ class RetrievalService:
                 "is_verified": metadata.get("is_verified", False),
                 "verified_at": metadata.get("verified_at"),
                 "verified_by": metadata.get("verified_by"),
-                "is_synthetic": metadata.get("is_synthetic", False),
+                "is_synthetic": metadata.get("is_synthetic"),
                 "assessment_expires_at": metadata.get(
                     "assessment_expires_at"
                 ),

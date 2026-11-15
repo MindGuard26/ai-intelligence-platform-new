@@ -32,7 +32,7 @@ class RetrievedRecord(BaseModel):
     is_verified: bool = False
     verified_at: str | None = None
     verified_by: str | None = None
-    is_synthetic: bool = False
+    is_synthetic: bool | None = None
     assessment_expires_at: str | None = None
 
     document_id: str | None = None
