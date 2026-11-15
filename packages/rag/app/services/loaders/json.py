@@ -9,6 +9,7 @@ from app.services.loaders.base import BaseDocumentLoader
 
 
 class JSONDatasetLoader(BaseDocumentLoader):
+
     REQUIRED_FIELDS = {
         "id",
         "text",
@@ -25,7 +26,20 @@ class JSONDatasetLoader(BaseDocumentLoader):
         "fear_inducing",
     }
 
+    OPTIONAL_METADATA_FIELDS = {
+        "dataset_id",
+        "content_hash",
+        "assessment",
+        "assessment_version",
+        "is_verified",
+        "verified_at",
+        "verified_by",
+        "is_synthetic",
+        "assessment_expires_at",
+    }
+
     def load(self, file_path: str) -> list[Document]:
+
         path = Path(file_path)
 
         with path.open("r", encoding="utf-8-sig") as file:
@@ -41,10 +55,12 @@ class JSONDatasetLoader(BaseDocumentLoader):
         seen_ids: set[str] = set()
 
         for index, record in enumerate(records):
+
             if not isinstance(record, dict):
                 raise ValueError(f"Record at index {index} must be an object.")
 
             missing = self.REQUIRED_FIELDS - record.keys()
+
             if missing:
                 raise ValueError(
                     f"Record at index {index} is missing fields: {sorted(missing)}"
@@ -65,13 +81,17 @@ class JSONDatasetLoader(BaseDocumentLoader):
                 raise ValueError(f"Record {record_id} has empty or invalid text.")
 
             verdict = record["verdict"]
+
             if verdict not in {"true", "false"}:
                 raise ValueError(
                     f"Record {record_id} has invalid verdict: {verdict!r}"
                 )
 
             for field in ("topic", "source", "evidence"):
-                if not isinstance(record[field], str) or not record[field].strip():
+                if (
+                    not isinstance(record[field], str)
+                    or not record[field].strip()
+                ):
                     raise ValueError(
                         f"Record {record_id} has invalid field: {field}"
                     )
@@ -82,6 +102,7 @@ class JSONDatasetLoader(BaseDocumentLoader):
                 raise ValueError(f"Record {record_id}: labels must be an object.")
 
             missing_labels = self.REQUIRED_LABELS - labels.keys()
+
             if missing_labels:
                 raise ValueError(
                     f"Record {record_id} is missing labels: {sorted(missing_labels)}"
@@ -100,17 +121,26 @@ class JSONDatasetLoader(BaseDocumentLoader):
                         "must be a number between 0 and 1."
                     )
 
+            metadata = {
+                "record_id": record_id,
+                "verdict": verdict,
+                "topic": record["topic"],
+                "source": record["source"],
+                "evidence": record["evidence"],
+                "labels": labels,
+            }
+
+            # Preserve optional metadata when supplied.
+            metadata.update({
+                key: record[key]
+                for key in self.OPTIONAL_METADATA_FIELDS
+                if key in record
+            })
+
             documents.append(
                 Document(
                     page_content=text.strip(),
-                    metadata={
-                        "record_id": record_id,
-                        "verdict": verdict,
-                        "topic": record["topic"],
-                        "source": record["source"],
-                        "evidence": record["evidence"],
-                        "labels": labels,
-                    },
+                    metadata=metadata,
                 )
             )
 
