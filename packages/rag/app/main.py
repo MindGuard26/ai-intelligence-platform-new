@@ -5,8 +5,11 @@ from app.db.qdrant import qdrant_client
 from app.db.valkey import redis_client
 from app.api.routes.documents import router as document_router
 
+from app.api.routes.retrieval import router as retrieval_router
+
 app = FastAPI(title=settings.APP_NAME)
 app.include_router(document_router)
+app.include_router(retrieval_router)
 
 @app.get("/")
 def root():
