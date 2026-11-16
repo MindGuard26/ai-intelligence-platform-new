@@ -1,11 +1,28 @@
-from fastapi import Header, HTTPException
+import hmac
+from fastapi import Header, HTTPException, status
 from app.core.config import settings
+
+
+def _bearer_token(authorization: str | None) -> str:
+    if not authorization:
+        return ""
+    scheme, _, token = authorization.partition(" ")
+    if scheme.lower() != "bearer":
+        return ""
+    return token.strip()
+
+
 async def require_social_key(authorization: str | None = Header(default=None)):
-    token = authorization.removeprefix("Bearer ") if authorization else ""
-    if token not in settings.api_keys:
-        raise HTTPException(status_code=401, detail="Invalid integration API key")
-    return settings.api_keys[token]
+    token = _bearer_token(authorization)
+    for configured, label in settings.api_keys.items():
+        if hmac.compare_digest(token, configured):
+            return label
+    raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid integration API key")
+
+
 async def require_internal_token(authorization: str | None = Header(default=None)):
-    token = authorization.removeprefix("Bearer ") if authorization else ""
-    if token != settings.internal_service_token:
-        raise HTTPException(status_code=401, detail="Invalid internal service token")
+    token = _bearer_token(authorization)
+    expected = settings.internal_service_token.get_secret_value()
+    if not hmac.compare_digest(token, expected):
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid internal service token")
+    return True
