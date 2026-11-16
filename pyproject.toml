@@ -8,4 +8,7 @@ dependencies = []
 members = [
     "packages/rag",
     "packages/agents",
+    "apps/api",
+    "apps/worker",
+    "packages/intelligence"
 ]
