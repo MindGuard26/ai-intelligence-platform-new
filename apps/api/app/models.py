@@ -31,6 +31,13 @@ class SocialIntegration(Base):
     metadata_json: Mapped[dict] = mapped_column(JSON, default=dict)
 class ContentItem(Base):
     __tablename__ = "content_items"
+    __table_args__ = (
+        Index(
+            "ix_content_evaluations_content_created",
+            "content_id",
+            "created_at",
+        ),
+    )
     id: Mapped[str] = mapped_column(String(160), primary_key=True)
     platform: Mapped[str] = mapped_column(String(40), index=True)
     content_type: Mapped[str] = mapped_column(String(40), default="text")
@@ -97,7 +104,11 @@ class OutboxEvent(Base):
 class WorkflowJob(Base):
     __tablename__ = "workflow_jobs"
     id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: str(uuid4()))
-    event_id: Mapped[str] = mapped_column(String(64), index=True)
+    event_id: Mapped[str] = mapped_column(
+        ForeignKey("exposure_events.id", ondelete="CASCADE"),
+        unique=True,
+        index=True,
+    )
     status: Mapped[str] = mapped_column(String(24), default="queued", index=True)
     stage: Mapped[str] = mapped_column(String(40), default="agent1")
     error: Mapped[str | None] = mapped_column(Text)

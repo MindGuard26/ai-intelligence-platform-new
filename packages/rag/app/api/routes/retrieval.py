@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter,Depends, HTTPException
 
 from app.schemas.retrieval import (
     RetrievalRequest,
@@ -6,6 +6,8 @@ from app.schemas.retrieval import (
     RetrievedRecord,
 )
 from app.services.retrieval.service import RetrievalService
+
+from app.core.security import require_rag_token
 
 router = APIRouter(
     prefix="/api/v1/retrieval",
@@ -21,6 +23,7 @@ retrieval_service = RetrievalService()
 )
 def search_records(
     request: RetrievalRequest,
+    _=Depends(require_rag_token),
 ) -> RetrievalResponse:
 
     try:

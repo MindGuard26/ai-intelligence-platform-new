@@ -7,6 +7,8 @@ from app.evaluation.policy import (
 )
 from app.schemas.evidence import EvidenceItem
 
+from typing import Any
+
 
 class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -21,9 +23,7 @@ class ContentEvaluationInput(StrictModel):
 
     language: str | None = None
 
-    metadata: dict[str, str | int | float | bool | None] = Field(
-        default_factory=dict
-    )
+    metadata: dict[str, Any] = Field(default_factory=dict)
 
 
 class ExtractedClaim(StrictModel):
