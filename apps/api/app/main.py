@@ -239,15 +239,35 @@ async def internal_user_context(
     if not 1 <= window_days <= 365:
         raise HTTPException(422, "window_days must be between 1 and 365")
     cutoff = datetime.now(timezone.utc) - timedelta(days=window_days)
-    rows = (await db.execute(
-        select(ExposureEvent, ContentEvaluation)
-        .outerjoin(ContentEvaluation, ContentEvaluation.content_id == ExposureEvent.content_id)
+    latest_evaluation_id = (
+        select(ContentEvaluation.id)
         .where(
-            ExposureEvent.user_id == user_id,
-            ExposureEvent.occurred_at >= cutoff,
+            ContentEvaluation.content_id == ExposureEvent.content_id
         )
-        .order_by(ExposureEvent.occurred_at.asc())
-    )).all()
+        .order_by(
+            ContentEvaluation.created_at.desc(),
+            ContentEvaluation.id.desc(),
+        )
+        .limit(1)
+        .correlate(ExposureEvent)
+        .scalar_subquery()
+    )
+
+    rows = (
+        await db.execute(
+            select(ExposureEvent, ContentEvaluation)
+            .outerjoin(
+                ContentEvaluation,
+                ContentEvaluation.id == latest_evaluation_id,
+            )
+            .where(
+                ExposureEvent.user_id == user_id,
+                ExposureEvent.occurred_at >= cutoff,
+                ExposureEvent.occurred_at <= datetime.now(timezone.utc),
+            )
+            .order_by(ExposureEvent.occurred_at.asc())
+        )
+    ).all()
     events = []
     for event, evaluation in rows:
         payload = evaluation.payload if evaluation else {}

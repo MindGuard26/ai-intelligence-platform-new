@@ -31,6 +31,53 @@ class SocialIntegration(Base):
     metadata_json: Mapped[dict] = mapped_column(JSON, default=dict)
 class ContentItem(Base):
     __tablename__ = "content_items"
+
+    id: Mapped[str] = mapped_column(
+        String(160),
+        primary_key=True,
+    )
+    platform: Mapped[str] = mapped_column(
+        String(40),
+        index=True,
+    )
+    content_type: Mapped[str] = mapped_column(
+        String(40),
+        default="text",
+    )
+    content: Mapped[str] = mapped_column(Text)
+    content_hash: Mapped[str] = mapped_column(
+        String(64),
+        index=True,
+    )
+    language: Mapped[str | None] = mapped_column(
+        String(16),
+    )
+    metadata_json: Mapped[dict] = mapped_column(
+        JSON,
+        default=dict,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utcnow,
+        nullable=False,
+    )
+
+
+class ExposureEvent(Base):
+    __tablename__ = "exposure_events"
+    __table_args__ = (UniqueConstraint("source", "external_event_id", name="uq_exposure_source_event"), Index("ix_exposure_user_time", "user_id", "occurred_at"))
+    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: str(uuid4()))
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    content_id: Mapped[str] = mapped_column(ForeignKey("content_items.id", ondelete="CASCADE"), index=True)
+    source: Mapped[str] = mapped_column(String(80), nullable=False)
+    external_event_id: Mapped[str] = mapped_column(String(160), nullable=False)
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True, nullable=False)
+    event_type: Mapped[str] = mapped_column(String(40), default="impression")
+    metadata_json: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+class ContentEvaluation(Base):
+    __tablename__ = "content_evaluations"
+
     __table_args__ = (
         Index(
             "ix_content_evaluations_content_created",
@@ -38,34 +85,42 @@ class ContentItem(Base):
             "created_at",
         ),
     )
-    id: Mapped[str] = mapped_column(String(160), primary_key=True)
-    platform: Mapped[str] = mapped_column(String(40), index=True)
-    content_type: Mapped[str] = mapped_column(String(40), default="text")
-    content: Mapped[str] = mapped_column(Text)
-    content_hash: Mapped[str] = mapped_column(String(64), index=True)
-    language: Mapped[str | None] = mapped_column(String(16))
-    metadata_json: Mapped[dict] = mapped_column(JSON, default=dict)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-class ExposureEvent(Base):
-    __tablename__ = "exposure_events"
-    __table_args__ = (UniqueConstraint("source", "external_event_id", name="uq_exposure_source_event"), Index("ix_exposure_user_time", "user_id", "occurred_at"))
-    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: str(uuid4()))
-    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
-    content_id: Mapped[str] = mapped_column(ForeignKey("content_items.id", ondelete="CASCADE"), index=True)
-    source: Mapped[str] = mapped_column(String(80))
-    external_event_id: Mapped[str] = mapped_column(String(160))
-    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
-    event_type: Mapped[str] = mapped_column(String(40), default="impression")
-    metadata_json: Mapped[dict] = mapped_column(JSON, default=dict)
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
-class ContentEvaluation(Base):
-    __tablename__ = "content_evaluations"
-    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: str(uuid4()))
-    content_id: Mapped[str] = mapped_column(ForeignKey("content_items.id", ondelete="CASCADE"), index=True)
-    result: Mapped[str] = mapped_column(String(24))
-    payload: Mapped[dict] = mapped_column(JSON)
-    evaluation_version: Mapped[str] = mapped_column(String(40), default="1.0.0")
-    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    id: Mapped[str] = mapped_column(
+        String(64),
+        primary_key=True,
+        default=lambda: str(uuid4()),
+    )
+
+    content_id: Mapped[str] = mapped_column(
+        ForeignKey(
+            "content_items.id",
+            ondelete="CASCADE",
+        ),
+        nullable=False,
+    )
+
+    result: Mapped[str] = mapped_column(
+        String(24),
+        nullable=False,
+    )
+
+    payload: Mapped[dict] = mapped_column(
+        JSON,
+        nullable=False,
+    )
+
+    evaluation_version: Mapped[str] = mapped_column(
+        String(40),
+        default="1.0.0",
+        nullable=False,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utcnow,
+        nullable=False,
+    )
 class UserIntelligence(Base):
     __tablename__ = "user_intelligence"
     id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: str(uuid4()))
@@ -95,9 +150,9 @@ class NotificationDelivery(Base):
 class OutboxEvent(Base):
     __tablename__ = "outbox_events"
     id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: str(uuid4()))
-    topic: Mapped[str] = mapped_column(String(80), index=True)
-    payload: Mapped[dict] = mapped_column(JSON)
-    status: Mapped[str] = mapped_column(String(20), default="pending", index=True)
+    topic: Mapped[str] = mapped_column(String(80), index=True, nullable=False)
+    payload: Mapped[dict] = mapped_column(JSON, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="pending", index=True, nullable=False)
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -109,8 +164,8 @@ class WorkflowJob(Base):
         unique=True,
         index=True,
     )
-    status: Mapped[str] = mapped_column(String(24), default="queued", index=True)
-    stage: Mapped[str] = mapped_column(String(40), default="agent1")
+    status: Mapped[str] = mapped_column(String(24), default="queued", index=True, nullable=False)
+    stage: Mapped[str] = mapped_column(String(40), default="agent1", nullable=False)
     error: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
