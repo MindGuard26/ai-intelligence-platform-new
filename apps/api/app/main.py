@@ -16,8 +16,8 @@ from apps.api.app.models import (
     Base, ContentEvaluation, ContentItem, ExposureEvent, NotificationPreference,
     OutboxEvent, User, UserIntelligence, UserProfile, WorkflowJob,
 )
-from app.schemas import ExposureAccepted, ExposureIn, PreferencesIn, ProfilePatch
-from app.security import require_internal_token, require_social_key
+from apps.api.app.schemas import ExposureAccepted, ExposureIn, PreferencesIn, ProfilePatch
+from apps.api.app.security import require_internal_token, require_social_key
 
 app = FastAPI(title=settings.app_name, version="1.1.0")
 app.add_middleware(

@@ -1,2 +1,14 @@
-from .agent2 import Agent2, ExposureEvent, IntelligenceResult
-__all__ = ["Agent2", "ExposureEvent", "IntelligenceResult"]
+
+from .agent2 import (
+    Agent2,
+    ExposureEvent,
+    DimensionState,
+    IntelligenceState,
+)
+
+__all__ = [
+    "Agent2",
+    "ExposureEvent",
+    "DimensionState",
+    "IntelligenceState",
+]

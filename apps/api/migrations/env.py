@@ -4,7 +4,7 @@ from alembic import context
 from sqlalchemy import create_engine, pool
 
 from apps.api.app.core.config import settings
-from apps.api.models import Base
+from apps.api.app.models import Base
 
 config = context.config
 

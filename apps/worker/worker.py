@@ -18,6 +18,10 @@ from apps.api.app.models import (
 )
 from apps.worker.agent2_adapter import evaluate_user_exposure
 
+from uuid import uuid4
+
+from apps.api.app.models import IntelligenceHistory
+
 redis_conn = Redis.from_url(settings.valkey_url)
 ingestion_queue = Queue("ingestion", connection=redis_conn, default_timeout=900)
 notifications_queue = Queue("notifications", connection=redis_conn, default_timeout=300)
@@ -81,7 +85,7 @@ async def _process_exposure(event_id: str, job_id: str):
 
             # Agent 2 is deliberately a hard dependency. Do not silently mark a
             # workflow complete with a fabricated or empty intelligence report.
-            await _run_agent2(db, event.user_id)
+            await _run_agent2(db, event.user_id, event.id)
             job.status, job.stage, job.error = "completed", "completed", None
             await db.commit()
         except Exception:
@@ -98,26 +102,41 @@ def process_exposure(event_id: str, job_id: str):
     asyncio.run(_process_exposure(event_id, job_id))
 
 
+
 async def _run_agent2(
     db,
     user_id: str,
+    trigger_event_id: str,
     window_days: int | None = None,
 ):
-    window_days = (
-        window_days or settings.default_report_window_days
+    window_days = window_days or settings.default_report_window_days
+    now = datetime.now(timezone.utc)
+    cutoff = now - timedelta(days=window_days)
+
+    # A retry for an event already recorded in history must not
+    # create another intelligence update.
+    existing_history = await db.scalar(
+        select(IntelligenceHistory).where(
+            IntelligenceHistory.trigger_event_id == trigger_event_id
+        )
     )
 
-    cutoff = (
-        datetime.now(timezone.utc)
-        - timedelta(days=window_days)
+    if existing_history is not None:
+        return
+
+    # Lock the user's current snapshot while calculating the replacement.
+    previous_row = await db.scalar(
+        select(UserIntelligence)
+        .where(UserIntelligence.user_id == user_id)
+        .with_for_update()
     )
+
+    previous_state = previous_row.payload if previous_row else None
+    previous_history_state = previous_state or {}
 
     latest_evaluation_id = (
         select(ContentEvaluation.id)
-        .where(
-            ContentEvaluation.content_id
-            == ExposureEvent.content_id
-        )
+        .where(ContentEvaluation.content_id == ExposureEvent.content_id)
         .order_by(ContentEvaluation.created_at.desc())
         .limit(1)
         .correlate(ExposureEvent)
@@ -134,46 +153,65 @@ async def _run_agent2(
             .where(
                 ExposureEvent.user_id == user_id,
                 ExposureEvent.occurred_at >= cutoff,
-                ExposureEvent.occurred_at <= datetime.now(timezone.utc),
+                ExposureEvent.occurred_at <= now,
             )
             .order_by(ExposureEvent.occurred_at.asc())
         )
     ).all()
 
-    events = []
-
-    for exposure, evaluation in rows:
-        events.append({
+    events = [
+        {
             "event_id": exposure.id,
             "content_id": exposure.content_id,
             "event_type": exposure.event_type,
             "occurred_at": exposure.occurred_at.isoformat(),
-            "evaluation": (
-                evaluation.payload if evaluation else {}
-            ),
-        })
+            "evaluation": evaluation.payload if evaluation else {},
+        }
+        for exposure, evaluation in rows
+    ]
 
     result = evaluate_user_exposure(
-        user_id,
-        events,
-        window_days,
+        user_id=user_id,
+        events=events,
+        window_days=window_days,
+        previous_state=previous_state,
     )
 
-    db.add(
-        UserIntelligence(
+    # Replace the single current snapshot for this user.
+    if previous_row is None:
+        previous_row = UserIntelligence(
             user_id=user_id,
             window_days=window_days,
             payload=result,
+            state_version=result["state_version"],
+            methodology_version=result["methodology_version"],
+            generated_at=now,
+        )
+        db.add(previous_row)
+    else:
+        previous_row.window_days = window_days
+        previous_row.payload = result
+        previous_row.state_version = result["state_version"]
+        previous_row.methodology_version = result["methodology_version"]
+        previous_row.generated_at = now
+
+    # Keep an immutable record of which exposure triggered this update.
+    db.add(
+        IntelligenceHistory(
+            id=str(uuid4()),
+            user_id=user_id,
+            trigger_event_id=trigger_event_id,
+            previous_state=previous_history_state,
+            new_state=result,
+            events_processed=len(events),
+            methodology_version=result["methodology_version"],
+            state_version=result["state_version"],
         )
     )
 
-    profile = await db.get(UserProfile, user_id)
-
-    if profile:
-        profile.latest_intelligence = result
-
-    # Keep your existing notification-threshold logic here.
-    # It should run only after the intelligence result is calculated.
+    # Do not commit here. The caller commits the snapshot, history,
+    # and workflow completion together.
+    await db.flush()
 
 
 async def _send_email(delivery_id: str):
