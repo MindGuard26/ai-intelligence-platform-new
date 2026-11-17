@@ -16,6 +16,7 @@ class User(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     profile: Mapped[UserProfile] = relationship(back_populates="user", uselist=False)
 
+
 class UserProfile(Base):
     __tablename__ = "user_profiles"
 
@@ -30,6 +31,11 @@ class UserProfile(Base):
         nullable=False,
     )
 
+    latest_intelligence: Mapped[dict | None] = mapped_column(
+        JSON,
+        nullable=True,
+    )
+
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
         default=utcnow,
@@ -40,7 +46,6 @@ class UserProfile(Base):
     user: Mapped[User] = relationship(
         back_populates="profile"
     )
-
 class SocialIntegration(Base):
     __tablename__ = "social_integrations"
     id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: str(uuid4()))

@@ -1,80 +1,233 @@
+
+from __future__ import annotations
+
 import asyncio
+import logging
 from datetime import datetime, timezone
 
 from redis import Redis
 from rq import Queue, Retry
-from sqlalchemy import select
+from rq.exceptions import DuplicateJobError
+from sqlalchemy import and_, or_, select
 
 from apps.api.app.core.config import settings
 from apps.api.app.db import SessionLocal
-from apps.api.app.models import OutboxEvent
+from apps.api.app.models import (
+    ExposureEvent,
+    OutboxEvent,
+    WorkflowJob,
+)
 from apps.worker.worker import process_exposure, send_email
 
-from rq.exceptions import DuplicateJobError
+
+logger = logging.getLogger(__name__)
 
 redis_conn = Redis.from_url(settings.valkey_url)
-ingestion_queue = Queue("ingestion", connection=redis_conn, default_timeout=900)
-notifications_queue = Queue("notifications", connection=redis_conn, default_timeout=300)
+
+ingestion_queue = Queue(
+    "ingestion",
+    connection=redis_conn,
+    default_timeout=900,
+)
+
+notifications_queue = Queue(
+    "notifications",
+    connection=redis_conn,
+    default_timeout=300,
+)
 
 
-async def dispatch_once(batch_size: int = 100):
+async def has_older_unfinished_job(
+    db,
+    user_id: str,
+    current_job: WorkflowJob,
+) -> bool:
+    """
+    Return True if this user has an older workflow that has
+    not completed.
+
+    This deliberately blocks later jobs when an older job is
+    queued, processing, or retrying.
+    """
+
+    older_job_id = await db.scalar(
+        select(WorkflowJob.id)
+        .join(
+            ExposureEvent,
+            ExposureEvent.id == WorkflowJob.event_id,
+        )
+        .where(
+            ExposureEvent.user_id == user_id,
+            WorkflowJob.status != "completed",
+            or_(
+                WorkflowJob.created_at < current_job.created_at,
+                and_(
+                    WorkflowJob.created_at == current_job.created_at,
+                    WorkflowJob.id < current_job.id,
+                ),
+            ),
+        )
+        .limit(1)
+    )
+
+    return older_job_id is not None
+
+
+async def dispatch_once(batch_size: int = 100) -> None:
     async with SessionLocal() as db:
-        # SKIP LOCKED prevents two dispatchers from claiming the same pending rows.
-        rows = (await db.execute(
-            select(OutboxEvent)
-            .where(OutboxEvent.status == "pending")
-            .order_by(OutboxEvent.created_at)
-            .with_for_update(skip_locked=True)
-            .limit(batch_size)
-        )).scalars().all()
+        rows = (
+            await db.execute(
+                select(OutboxEvent)
+                .where(OutboxEvent.status == "pending")
+                .order_by(
+                    OutboxEvent.created_at.asc(),
+                    OutboxEvent.id.asc(),
+                )
+                .with_for_update(skip_locked=True)
+                .limit(batch_size)
+            )
+        ).scalars().all()
 
         for row in rows:
             try:
                 if row.topic == "process_exposure":
+                    event_id = row.payload.get("event_id")
+                    job_id = row.payload.get("job_id")
+
+                    if not event_id or not job_id:
+                        row.status = "dead"
+                        row.attempts += 1
+                        logger.error(
+                            "Invalid process_exposure outbox payload: %s",
+                            row.id,
+                        )
+                        continue
+
+                    event = await db.get(ExposureEvent, event_id)
+
+                    job = await db.scalar(
+                        select(WorkflowJob).where(
+                            WorkflowJob.event_id == event_id
+                        )
+                    )
+
+                    if event is None or job is None:
+                        row.status = "dead"
+                        row.attempts += 1
+                        logger.error(
+                            "Exposure event or workflow job missing: %s",
+                            event_id,
+                        )
+                        continue
+
+                    # Verify that the outbox payload points to the
+                    # actual workflow job for this exposure.
+                    if job.id != job_id:
+                        row.status = "dead"
+                        row.attempts += 1
+                        logger.error(
+                            "Workflow job ID mismatch for event %s",
+                            event_id,
+                        )
+                        continue
+
+                    if job.status == "completed":
+                        row.status = "published"
+                        row.published_at = datetime.now(timezone.utc)
+                        row.attempts += 1
+                        continue
+
+                    # Per-user FIFO gate.
+                    if await has_older_unfinished_job(
+                        db=db,
+                        user_id=event.user_id,
+                        current_job=job,
+                    ):
+                        # Leave this outbox row pending.
+                        # It will be checked again after the older
+                        # workflow completes.
+                        continue
+
                     ingestion_queue.enqueue(
                         process_exposure,
-                        row.payload["event_id"],
-                        row.payload["job_id"],
-                        job_id=row.payload["job_id"],
-                        retry=Retry(max=3, interval=[10, 60, 300]),
+                        event_id,
+                        job_id,
+                        job_id=job_id,
+                        retry=Retry(
+                            max=3,
+                            interval=[10, 60, 300],
+                        ),
                         result_ttl=86400,
                         failure_ttl=604800,
                     )
+
                 elif row.topic == "send_email":
+                    delivery_id = row.payload.get("delivery_id")
+
+                    if not delivery_id:
+                        row.status = "dead"
+                        row.attempts += 1
+                        logger.error(
+                            "Invalid send_email outbox payload: %s",
+                            row.id,
+                        )
+                        continue
+
                     notifications_queue.enqueue(
                         send_email,
-                        row.payload["delivery_id"],
-                        job_id=f"email-{row.payload['delivery_id']}",
-                        retry=Retry(max=3, interval=[30, 120, 600]),
+                        delivery_id,
+                        job_id=f"email-{delivery_id}",
+                        retry=Retry(
+                            max=3,
+                            interval=[30, 120, 600],
+                        ),
                         result_ttl=86400,
                         failure_ttl=604800,
                     )
+
                 else:
                     row.status = "dead"
                     row.attempts += 1
+                    logger.error(
+                        "Unsupported outbox topic: %s",
+                        row.topic,
+                    )
                     continue
+
                 row.status = "published"
                 row.published_at = datetime.now(timezone.utc)
                 row.attempts += 1
+
             except DuplicateJobError:
-                # The job ID already exists in RQ.
-                # Treat it as published to avoid endless re-enqueue attempts.
+                # The job already exists in RQ. It has either been
+                # queued, started, or completed.
                 row.status = "published"
                 row.published_at = datetime.now(timezone.utc)
                 row.attempts += 1
 
             except Exception:
+                # Keep the row pending for a future retry.
                 row.attempts += 1
-                # Keep pending so a transient Redis failure can be retried.
+                logger.exception(
+                    "Failed to dispatch outbox event %s",
+                    row.id,
+                )
+
         await db.commit()
 
 
-async def main():
-    import asyncio
+async def main() -> None:
+    logger.info("Outbox dispatcher started")
+
     while True:
-        await dispatch_once()
+        try:
+            await dispatch_once()
+        except Exception:
+            logger.exception("Dispatcher iteration failed")
+
         await asyncio.sleep(settings.outbox_poll_seconds)
 
 
 if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
     asyncio.run(main())

@@ -105,13 +105,17 @@ class RAGSearchAdapter:
                 records=[],
             )
 
-        headers = {}
+        if settings.RAG_API_KEY is None:
+            raise RAGUnavailableError(
+                "RAG_API_KEY is required when RAG is enabled."
+            )
 
-        if settings.RAG_API_KEY:
-            headers["Authorization"] = (
+        headers = {
+            "Authorization": (
                 "Bearer "
                 + settings.RAG_API_KEY.get_secret_value()
             )
+        }
 
         payload = {
             "query": query,
