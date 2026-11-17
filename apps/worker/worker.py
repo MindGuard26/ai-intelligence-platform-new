@@ -16,8 +16,7 @@ from apps.api.app.models import (
     NotificationPreference, OutboxEvent, User, UserIntelligence, UserProfile,
     WorkflowJob,
 )
-from agent2_adapter import evaluate_user_exposure
-
+from apps.worker.agent2_adapter import evaluate_user_exposure
 
 redis_conn = Redis.from_url(settings.valkey_url)
 ingestion_queue = Queue("ingestion", connection=redis_conn, default_timeout=900)
@@ -94,6 +93,9 @@ async def _process_exposure(event_id: str, job_id: str):
                 await db.commit()
             raise
 
+
+def process_exposure(event_id: str, job_id: str):
+    asyncio.run(_process_exposure(event_id, job_id))
 
 
 async def _run_agent2(
