@@ -1,7 +1,5 @@
 
-from datetime import datetime, timezone
 from typing import Any, TypedDict
-from uuid import uuid4
 
 from langgraph.graph import END, START, StateGraph
 
@@ -13,16 +11,11 @@ from app.schemas.content import (
     ContentEvaluationInput,
     ContentEvaluationOutput,
 )
-from app.schemas.evidence import (
-    RAGRecord,
-    WebSearchResult,
-)
-from app.schemas.handoff import Agent2Handoff
+from app.schemas.evidence import RAGRecord, WebSearchResult
 
 
 class ContentGraphState(TypedDict, total=False):
     input: dict[str, Any]
-    user_id: str | None
 
     claims: list[dict[str, Any]]
 
@@ -38,10 +31,9 @@ class ContentGraphState(TypedDict, total=False):
     web_search_used: bool
 
     evaluation: dict[str, Any]
-    handoff: dict[str, Any] | None
 
     error: str | None
-    
+
     rag_diagnostics: list[dict[str, Any]]
     web_diagnostics: list[dict[str, Any]]
 
@@ -56,50 +48,20 @@ class ContentEvaluationGraph:
         self.graph = self._build_graph()
 
     def _build_graph(self):
-
         workflow = StateGraph(ContentGraphState)
 
-        workflow.add_node(
-            "extract_claims",
-            self.extract_claims,
-        )
-
-        workflow.add_node(
-            "retrieve_rag",
-            self.retrieve_rag,
-        )
-
+        workflow.add_node("extract_claims", self.extract_claims)
+        workflow.add_node("retrieve_rag", self.retrieve_rag)
         workflow.add_node(
             "assess_rag_sufficiency",
             self.assess_rag_sufficiency,
         )
-
-        workflow.add_node(
-            "search_web",
-            self.search_web,
-        )
-
-        workflow.add_node(
-            "evaluate_content",
-            self.evaluate_content,
-        )
-
-        workflow.add_node(
-            "reuse_assessment",
-            self.reuse_assessment,
-        )
-
-        workflow.add_node(
-            "create_handoff",
-            self.create_handoff,
-        )
+        workflow.add_node("search_web", self.search_web)
+        workflow.add_node("evaluate_content", self.evaluate_content)
+        workflow.add_node("reuse_assessment", self.reuse_assessment)
 
         workflow.add_edge(START, "extract_claims")
-
-        workflow.add_edge(
-            "extract_claims",
-            "retrieve_rag",
-        )
+        workflow.add_edge("extract_claims", "retrieve_rag")
 
         workflow.add_conditional_edges(
             "retrieve_rag",
@@ -120,29 +82,12 @@ class ContentEvaluationGraph:
             },
         )
 
-        workflow.add_edge(
-            "search_web",
-            "evaluate_content",
-        )
+        workflow.add_edge("search_web", "evaluate_content")
 
-        workflow.add_conditional_edges(
-            "evaluate_content",
-            self.route_after_evaluation,
-            {
-                "handoff": "create_handoff",
-                "finish": END,
-            },
-        )
-
-        workflow.add_edge(
-            "reuse_assessment",
-            "create_handoff",
-        )
-
-        workflow.add_edge(
-            "create_handoff",
-            END,
-        )
+        # Agent 1 finishes by returning its evaluation.
+        # The worker owns the Agent 2 transition.
+        workflow.add_edge("evaluate_content", END)
+        workflow.add_edge("reuse_assessment", END)
 
         return workflow.compile()
 
@@ -150,7 +95,6 @@ class ContentEvaluationGraph:
         self,
         state: ContentGraphState,
     ) -> dict:
-
         payload = ContentEvaluationInput.model_validate(
             state["input"]
         )
@@ -170,7 +114,6 @@ class ContentEvaluationGraph:
         self,
         state: ContentGraphState,
     ) -> dict:
-
         claims = [
             item["claim"]
             for item in state.get("claims", [])
@@ -192,7 +135,9 @@ class ContentEvaluationGraph:
 
             diagnostics = [
                 {
-                    "status": "partial_failure" if errors else "success",
+                    "status": (
+                        "partial_failure" if errors else "success"
+                    ),
                     "retrieved_records": len(records),
                     "error_count": len(errors),
                 }
@@ -222,12 +167,11 @@ class ContentEvaluationGraph:
                 ],
                 "rag_used": False,
             }
-            
+
     def route_after_rag(
         self,
         state: ContentGraphState,
     ) -> str:
-
         payload = ContentEvaluationInput.model_validate(
             state["input"]
         )
@@ -260,7 +204,6 @@ class ContentEvaluationGraph:
         self,
         state: ContentGraphState,
     ) -> dict:
-
         claims = [
             item["claim"]
             for item in state.get("claims", [])
@@ -298,7 +241,6 @@ class ContentEvaluationGraph:
         self,
         state: ContentGraphState,
     ) -> str:
-
         if state.get("rag_sufficient", False):
             return "evaluate"
 
@@ -308,7 +250,6 @@ class ContentEvaluationGraph:
         self,
         state: ContentGraphState,
     ) -> dict:
-
         claims = [
             item["claim"]
             for item in state.get("claims", [])
@@ -330,7 +271,9 @@ class ContentEvaluationGraph:
 
             diagnostics = [
                 {
-                    "status": "partial_failure" if errors else "success",
+                    "status": (
+                        "partial_failure" if errors else "success"
+                    ),
                     "retrieved_results": len(results),
                     "error_count": len(errors),
                 }
@@ -360,12 +303,11 @@ class ContentEvaluationGraph:
                 ],
                 "web_search_used": False,
             }
-            
+
     async def evaluate_content(
         self,
         state: ContentGraphState,
     ) -> dict:
-
         payload = ContentEvaluationInput.model_validate(
             state["input"]
         )
@@ -412,29 +354,10 @@ class ContentEvaluationGraph:
             "evaluation": result.model_dump(mode="json")
         }
 
-    def route_after_evaluation(
-        self,
-        state: ContentGraphState,
-    ) -> str:
-
-        evaluation = state.get("evaluation")
-
-        if not evaluation:
-            return "finish"
-
-        if (
-            evaluation["result"] == EvaluationResult.HIT.value
-            and evaluation.get("handoff_required")
-        ):
-            return "handoff"
-
-        return "finish"
-
     async def reuse_assessment(
         self,
         state: ContentGraphState,
     ) -> dict:
-
         payload = ContentEvaluationInput.model_validate(
             state["input"]
         )
@@ -483,53 +406,18 @@ class ContentEvaluationGraph:
             "evaluation": result.model_dump(mode="json")
         }
 
-    async def create_handoff(
-        self,
-        state: ContentGraphState,
-    ) -> dict:
-
-        evaluation = state.get("evaluation")
-
-        if not evaluation:
-            raise RuntimeError(
-                "Cannot create handoff without an evaluation."
-            )
-
-        if evaluation["result"] != EvaluationResult.HIT.value:
-            return {"handoff": None}
-
-        user_id = state.get("user_id")
-
-        if not user_id:
-            return {"handoff": None}
-
-        event = Agent2Handoff(
-            event_id=str(uuid4()),
-            user_id=user_id,
-            content_id=evaluation["content_id"],
-            evaluation=evaluation,
-            reason="Agent 1 returned HIT.",
-            created_at=datetime.now(
-                timezone.utc
-            ).isoformat(),
-        )
-
-        return {
-            "handoff": event.model_dump(mode="json")
-        }
-
     async def ainvoke(
         self,
         payload: dict,
         user_id: str | None = None,
     ) -> dict:
-
+        # Validate the incoming evaluation request.
         ContentEvaluationInput.model_validate(payload)
 
         return await self.graph.ainvoke(
             {
                 "input": payload,
-                "user_id": user_id,
+                "claims": [],
                 "rag_records": [],
                 "rag_errors": [],
                 "rag_diagnostics": [],
@@ -539,6 +427,5 @@ class ContentEvaluationGraph:
                 "rag_used": False,
                 "web_search_used": False,
                 "rag_sufficient": False,
-                "handoff": None,
             }
         )

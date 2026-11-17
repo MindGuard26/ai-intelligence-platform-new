@@ -85,7 +85,6 @@ async def evaluate_content(
 
         return {
             "evaluation": evaluation,
-            "handoff": result.get("handoff"),
         }
 
     except HTTPException:

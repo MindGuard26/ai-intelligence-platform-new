@@ -243,7 +243,7 @@ class IntelligenceHistory(Base):
     )
 
     trigger_event_id: Mapped[str] = mapped_column(
-        ForeignKey("exposure_events.id"),
+        ForeignKey("exposure_events.id", ondelete="CASCADE"),
         nullable=False,
         unique=True,
     )

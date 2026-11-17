@@ -1,3 +1,4 @@
+
 import httpx
 
 from app.config.settings import settings
@@ -8,18 +9,18 @@ from app.schemas.evidence import (
 
 
 class RAGUnavailableError(Exception):
-    pass
+    """Raised when the RAG service cannot be reached."""
 
 
 class RAGResponseError(Exception):
-    pass
+    """Raised when the RAG service returns an invalid response."""
 
 
 class RAGSearchAdapter:
 
     def __init__(self):
         self.base_url = settings.RAG_BASE_URL.rstrip("/")
-        self.search_path = settings.RAG_SEARCH_PATH
+        self.search_path = "/" + settings.RAG_SEARCH_PATH.lstrip("/")
 
     @staticmethod
     def normalize_response(
@@ -33,26 +34,26 @@ class RAGSearchAdapter:
 
         elif isinstance(data, dict):
 
-            if "text" in data:
-                raw_records = [data]
-                status = "completed"
+            if "results" in data:
+                raw_records = data["results"]
+                status = data.get("status", "completed")
 
             elif "records" in data:
                 raw_records = data["records"]
                 status = data.get("status", "completed")
 
-            elif "results" in data:
-                raw_records = data["results"]
-                status = data.get("status", "completed")
+            elif "text" in data:
+                raw_records = [data]
+                status = "completed"
 
             else:
                 raise RAGResponseError(
-                    "RAG response contains no records or results."
+                    "RAG response contains no results or records."
                 )
 
         else:
             raise RAGResponseError(
-                "RAG response must be an object or array."
+                "RAG response must be a JSON object or array."
             )
 
         if not isinstance(raw_records, list):
@@ -60,9 +61,9 @@ class RAGSearchAdapter:
                 "RAG records must be a list."
             )
 
-        if not isinstance(status, str):
+        if not isinstance(status, str) or not status.strip():
             raise RAGResponseError(
-                "RAG response status must be a string."
+                "RAG response status must be a non-empty string."
             )
 
         records = []
@@ -89,13 +90,15 @@ class RAGSearchAdapter:
             records=records,
             status=status,
         )
-    
+
     async def search(
         self,
         query: str,
     ) -> RAGSearchResult:
 
-        if not query.strip():
+        query = query.strip()
+
+        if not query:
             raise ValueError("RAG query cannot be empty.")
 
         if not settings.RAG_ENABLED:
@@ -105,7 +108,7 @@ class RAGSearchAdapter:
                 records=[],
             )
 
-        if settings.RAG_API_KEY is None:
+        if not settings.RAG_API_KEY:
             raise RAGUnavailableError(
                 "RAG_API_KEY is required when RAG is enabled."
             )
@@ -123,13 +126,15 @@ class RAGSearchAdapter:
             "score_threshold": settings.RAG_MIN_SIMILARITY,
         }
 
+        url = f"{self.base_url}{self.search_path}"
+
         try:
             async with httpx.AsyncClient(
                 timeout=settings.RAG_TIMEOUT,
             ) as client:
 
                 response = await client.post(
-                    f"{self.base_url}{self.search_path}",
+                    url,
                     json=payload,
                     headers=headers,
                 )
