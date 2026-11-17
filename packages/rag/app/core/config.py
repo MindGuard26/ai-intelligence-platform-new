@@ -2,6 +2,9 @@ from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from pathlib import Path
+
+RAG_DIR = Path(__file__).resolve().parents[2]
 
 class Settings(BaseSettings):
     APP_NAME: str = "RAG System"
@@ -35,7 +38,7 @@ class Settings(BaseSettings):
     RETRIEVAL_SCORE_THRESHOLD: float = 0.65
 
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=RAG_DIR / ".env",
         case_sensitive=True,
     )
 
