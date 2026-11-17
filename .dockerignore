@@ -1,0 +1,32 @@
+# Git
+.git
+.gitignore
+
+# Secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Python environments and caches
+.venv
+**/.venv
+__pycache__
+**/__pycache__
+*.py[cod]
+.pytest_cache
+.mypy_cache
+.ruff_cache
+
+# Build artifacts
+dist
+build
+*.egg-info
+
+# Editor files
+.vscode
+.idea
+
+# Node dependencies, if present
+node_modules
+**/node_modules

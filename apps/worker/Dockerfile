@@ -1,17 +1,20 @@
-
 FROM python:3.13-slim
 
 WORKDIR /srv
 
-COPY requirements-platform.txt .
+RUN pip install --no-cache-dir uv
 
-RUN pip install --no-cache-dir -r requirements-platform.txt
+COPY . .
 
-COPY apps/api ./apps/api
-COPY apps/worker ./apps/worker
-COPY packages/intelligence/src ./intelligence_src
+# Installs worker dependencies, including its workspace dependencies:
+# platform-api and platform-intelligence.
+RUN uv sync \
+    --project apps/worker \
+    --frozen \
+    --no-dev \
+    --no-install-project
 
-ENV PYTHONPATH=/srv:/srv/intelligence_src
+ENV PYTHONPATH=/srv
 ENV PYTHONUNBUFFERED=1
 
-CMD ["python", "-m", "apps.worker.worker"]
+CMD ["uv", "run", "--project", "apps/worker", "--no-sync", "python", "-m", "apps.worker.worker"]
