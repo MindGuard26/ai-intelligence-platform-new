@@ -11,7 +11,7 @@ from sqlalchemy import select
 
 from apps.api.app.core.config import settings
 from apps.api.app.db import SessionLocal
-from app.models import (
+from apps.api.app.models import (
     ContentEvaluation, ContentItem, ExposureEvent, NotificationDelivery,
     NotificationPreference, OutboxEvent, User, UserIntelligence, UserProfile,
     WorkflowJob,

@@ -12,3 +12,8 @@ members = [
     "apps/worker",
     "packages/intelligence"
 ]
+
+[dependency-groups]
+dev = [
+    "psycopg[binary]>=3.3.9",
+]

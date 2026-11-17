@@ -5,10 +5,10 @@ from redis import Redis
 from rq import Queue, Retry
 from sqlalchemy import select
 
-from app.core.config import settings
-from app.db import SessionLocal
-from app.models import OutboxEvent
-from worker import process_exposure, send_email
+from apps.api.app.core.config import settings
+from apps.api.app.db import SessionLocal
+from apps.api.app.models import OutboxEvent
+from apps.worker.worker import process_exposure, send_email
 
 redis_conn = Redis.from_url(settings.valkey_url)
 ingestion_queue = Queue("ingestion", connection=redis_conn, default_timeout=900)

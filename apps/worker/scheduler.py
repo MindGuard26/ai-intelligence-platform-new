@@ -5,7 +5,7 @@ from sqlalchemy import select
 
 from apps.api.app.core.config import settings
 from apps.api.app.db import SessionLocal
-from app.models import NotificationDelivery, NotificationPreference, OutboxEvent, User, UserProfile
+from apps.api.app.models import NotificationDelivery, NotificationPreference, OutboxEvent, User, UserProfile
 
 
 async def schedule_once(batch_size: int = 200):
