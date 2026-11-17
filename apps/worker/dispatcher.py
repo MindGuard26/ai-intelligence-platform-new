@@ -10,6 +10,8 @@ from apps.api.app.db import SessionLocal
 from apps.api.app.models import OutboxEvent
 from apps.worker.worker import process_exposure, send_email
 
+from rq.exceptions import DuplicateJobError
+
 redis_conn = Redis.from_url(settings.valkey_url)
 ingestion_queue = Queue("ingestion", connection=redis_conn, default_timeout=900)
 notifications_queue = Queue("notifications", connection=redis_conn, default_timeout=300)
@@ -54,9 +56,16 @@ async def dispatch_once(batch_size: int = 100):
                 row.status = "published"
                 row.published_at = datetime.now(timezone.utc)
                 row.attempts += 1
+            except DuplicateJobError:
+                # The job ID already exists in RQ.
+                # Treat it as published to avoid endless re-enqueue attempts.
+                row.status = "published"
+                row.published_at = datetime.now(timezone.utc)
+                row.attempts += 1
+
             except Exception:
                 row.attempts += 1
-                # Leave pending; the next poll retries publication.
+                # Keep pending so a transient Redis failure can be retried.
         await db.commit()
 
 

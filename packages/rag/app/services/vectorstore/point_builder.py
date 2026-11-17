@@ -1,5 +1,6 @@
 
-from uuid import NAMESPACE_URL, uuid4, uuid5
+from hashlib import sha256
+from uuid import NAMESPACE_URL, uuid5
 
 from langchain_core.documents import Document
 from qdrant_client.models import PointStruct
@@ -20,21 +21,36 @@ class PointBuilder:
 
         points: list[PointStruct] = []
 
-        for document, vector in zip(chunks, vectors):
+        for index, (document, vector) in enumerate(
+            zip(chunks, vectors)
+        ):
             metadata = dict(document.metadata)
 
+            document_id = metadata.get("document_id")
+
+            if not document_id:
+                raise ValueError(
+                    "Every indexed chunk must have a document_id."
+                )
+
             record_id = metadata.get("record_id")
-            source = metadata.get("source", "")
 
             if record_id:
-                point_id = str(
-                    uuid5(
-                        NAMESPACE_URL,
-                        f"{source}:{record_id}",
-                    )
-                )
+                identity = f"{document_id}:record:{record_id}"
             else:
-                point_id = str(uuid4())
+                content_hash = sha256(
+                    document.page_content.encode("utf-8")
+                ).hexdigest()
+
+                chunk_index = metadata.get("chunk_index", index)
+
+                identity = (
+                    f"{document_id}:chunk:{chunk_index}:{content_hash}"
+                )
+
+            point_id = str(
+                uuid5(NAMESPACE_URL, identity)
+            )
 
             points.append(
                 PointStruct(
