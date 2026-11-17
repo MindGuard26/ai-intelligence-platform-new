@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
@@ -16,6 +15,7 @@ def utc_now() -> datetime:
 def as_utc(value: datetime) -> datetime:
     if value.tzinfo is None:
         return value.replace(tzinfo=timezone.utc)
+
     return value.astimezone(timezone.utc)
 
 
@@ -24,9 +24,21 @@ class ExposureEvent(BaseModel):
     event_type: str
     occurred_at: datetime
 
-    misinformation_score: float | None = Field(default=None, ge=0, le=1)
-    disturbing_score: float | None = Field(default=None, ge=0, le=1)
-    fear_anxiety_score: float | None = Field(default=None, ge=0, le=1)
+    misinformation_score: float | None = Field(
+        default=None,
+        ge=0,
+        le=1,
+    )
+    disturbing_score: float | None = Field(
+        default=None,
+        ge=0,
+        le=1,
+    )
+    fear_anxiety_score: float | None = Field(
+        default=None,
+        ge=0,
+        le=1,
+    )
 
     evaluation_result: str = "INCONCLUSIVE"
 
@@ -50,11 +62,18 @@ class IntelligenceState(BaseModel):
     evaluated_exposures: int = 0
     inconclusive_exposures: int = 0
 
-    misinformation: DimensionState = Field(default_factory=DimensionState)
-    disturbing_content: DimensionState = Field(default_factory=DimensionState)
-    fear_anxiety: DimensionState = Field(default_factory=DimensionState)
+    misinformation: DimensionState = Field(
+        default_factory=DimensionState
+    )
+    disturbing_content: DimensionState = Field(
+        default_factory=DimensionState
+    )
+    fear_anxiety: DimensionState = Field(
+        default_factory=DimensionState
+    )
 
     overall_exposure_index: float = 0.0
+
     trend: Literal[
         "INSUFFICIENT_DATA",
         "LOW",
@@ -62,13 +81,16 @@ class IntelligenceState(BaseModel):
         "ELEVATED",
     ] = "INSUFFICIENT_DATA"
 
-    interpretation: str = "Insufficient evaluated exposure history."
+    interpretation: str = (
+        "Insufficient evaluated exposure history."
+    )
 
 
 class Agent2:
     THRESHOLD = 0.60
     HALF_LIFE_DAYS = 14.0
     MINIMUM_EVALUATED_EVENTS = 5
+    METHODOLOGY_VERSION = "2.1.0"
 
     DIMENSIONS = {
         "misinformation": "misinformation_score",
@@ -87,20 +109,24 @@ class Agent2:
             raise ValueError("user_id is required")
 
         if not 1 <= window_days <= 365:
-            raise ValueError("window_days must be between 1 and 365")
+            raise ValueError(
+                "window_days must be between 1 and 365"
+            )
 
         now = utc_now()
         cutoff = now - timedelta(days=window_days)
 
-        # Previous state is used for versioning only.
-        # Scores are recalculated from the complete current window.
         previous_version = 0
 
         if previous_state:
-            previous = IntelligenceState.model_validate(previous_state)
+            previous = IntelligenceState.model_validate(
+                previous_state
+            )
 
             if previous.user_id != user_id:
-                raise ValueError("previous_state belongs to another user")
+                raise ValueError(
+                    "previous_state belongs to another user"
+                )
 
             previous_version = previous.state_version
 
@@ -108,6 +134,7 @@ class Agent2:
             user_id=user_id,
             generated_at=now,
             state_version=previous_version + 1,
+            methodology_version=self.METHODOLOGY_VERSION,
             window_days=window_days,
         )
 
@@ -116,105 +143,130 @@ class Agent2:
             for name in self.DIMENSIONS
         }
 
-        # Prevent accidental duplicate counting if the caller supplies
-        # the same database event more than once.
+        # Deduplicate by stable database event ID.
         unique_events: dict[str, ExposureEvent] = {}
 
         for event in events:
+            if not event.event_id:
+                raise ValueError("event_id is required")
+
             unique_events.setdefault(event.event_id, event)
 
-        valid_events = []
+        # Keep only events inside the requested rolling window.
+        eligible_events = []
 
         for event in unique_events.values():
             occurred_at = as_utc(event.occurred_at)
 
             if cutoff <= occurred_at <= now:
-                valid_events.append(
-                    event.model_copy(update={"occurred_at": occurred_at})
+                eligible_events.append(
+                    event.model_copy(
+                        update={"occurred_at": occurred_at}
+                    )
                 )
 
-        valid_events.sort(key=lambda item: item.occurred_at)
-
-        state.total_exposures = len(valid_events)
-
-        for event in valid_events:
-            result = event.evaluation_result.upper()
-
-            if result not in {"HIT", "MISS"}:
-                state.inconclusive_exposures += 1
-                continue
-
-            weight = event_weight(event.event_type)
-            decay = time_decay(
+        eligible_events.sort(
+            key=lambda event: (
                 event.occurred_at,
-                now,
-                self.HALF_LIFE_DAYS,
+                event.event_id,
             )
-            effective_weight = weight * decay
+        )
+
+        state.total_exposures = len(eligible_events)
+
+        for event in eligible_events:
+            event_time = as_utc(event.occurred_at)
+
+            decay = time_decay(
+                occurred_at=event_time,
+                now=now,
+                half_life_days=self.HALF_LIFE_DAYS,
+            )
+
+            weight = event_weight(event.event_type) * decay
 
             event_has_valid_score = False
 
             for dimension_name, score_field in self.DIMENSIONS.items():
                 score = getattr(event, score_field)
 
-                # A missing score for one dimension does not invalidate
-                # valid scores for the other dimensions.
                 if score is None:
                     continue
 
-                event_has_valid_score = True
+                # Defensive validation for callers bypassing Pydantic.
+                if isinstance(score, bool):
+                    continue
+
+                if not 0.0 <= score <= 1.0:
+                    continue
+
                 metric = dimensions[dimension_name]
 
-                metric.weighted_score += score * effective_weight
-                metric.weighted_exposure += effective_weight
+                metric.weighted_score += score * weight
+                metric.weighted_exposure += weight
                 metric.exposure_count += 1
 
                 if score >= self.THRESHOLD:
                     metric.high_exposure_count += 1
 
+                event_has_valid_score = True
+
             if event_has_valid_score:
                 state.evaluated_exposures += 1
             else:
+                # No dimension from this event was eligible.
                 state.inconclusive_exposures += 1
 
-        dimension_averages = []
+        dimension_averages: list[float] = []
 
         for metric in dimensions.values():
             if metric.weighted_exposure > 0:
                 metric.average_score = round(
-                    metric.weighted_score / metric.weighted_exposure,
+                    metric.weighted_score
+                    / metric.weighted_exposure,
                     4,
                 )
-                dimension_averages.append(metric.average_score)
+                dimension_averages.append(
+                    metric.average_score
+                )
 
         state.misinformation = dimensions["misinformation"]
-        state.disturbing_content = dimensions["disturbing_content"]
+        state.disturbing_content = dimensions[
+            "disturbing_content"
+        ]
         state.fear_anxiety = dimensions["fear_anxiety"]
 
         if dimension_averages:
             state.overall_exposure_index = round(
-                sum(dimension_averages) / len(dimension_averages),
+                sum(dimension_averages)
+                / len(dimension_averages),
                 4,
             )
 
-        if state.evaluated_exposures < self.MINIMUM_EVALUATED_EVENTS:
+        if (
+            state.evaluated_exposures
+            < self.MINIMUM_EVALUATED_EVENTS
+        ):
             state.trend = "INSUFFICIENT_DATA"
             state.interpretation = (
                 "There is not enough evaluated exposure data "
                 "to calculate a reliable indicator."
             )
+
         elif state.overall_exposure_index >= 0.60:
             state.trend = "ELEVATED"
             state.interpretation = (
                 "The evaluated content in this window shows a "
                 "relatively high exposure indicator."
             )
+
         elif state.overall_exposure_index >= 0.30:
             state.trend = "MODERATE"
             state.interpretation = (
                 "The evaluated content in this window shows a "
                 "moderate exposure indicator."
             )
+
         else:
             state.trend = "LOW"
             state.interpretation = (

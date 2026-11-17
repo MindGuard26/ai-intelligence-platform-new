@@ -195,6 +195,63 @@ async def _process_exposure(
                 event_id,
             )
             raise
+        
+
+
+def mark_workflow_failed(job, connection, exception_type, exception_value, traceback):
+    """Called by RQ after the job has exhausted its retry attempts.
+
+    This is deliberately a synchronous RQ callback. It updates the
+    database using the async SQLAlchemy session through asyncio.run().
+    """
+    event_id = None
+
+    if job is not None and job.args:
+        event_id = job.args[0]
+
+    if not event_id:
+        logger.error(
+            "RQ failure callback received a job without an event ID: %s",
+            getattr(job, "id", None),
+        )
+        return
+
+    async def _mark_failed():
+        async with SessionLocal() as db:
+            workflow = await db.scalar(
+                select(WorkflowJob).where(
+                    WorkflowJob.event_id == str(event_id)
+                )
+            )
+
+            if workflow is None:
+                logger.error(
+                    "Cannot mark failed workflow; no row for event %s",
+                    event_id,
+                )
+                return
+
+            # Never overwrite a workflow that completed successfully.
+            if workflow.status == "completed":
+                return
+
+            workflow.status = "failed"
+            workflow.stage = "failed"
+            workflow.error = (
+                f"RQ exhausted retries: {exception_type}: "
+                f"{exception_value}"
+            )[:2000]
+
+            await db.commit()
+
+    try:
+        asyncio.run(_mark_failed())
+    except Exception:
+        logger.exception(
+            "Could not persist terminal failure for event %s",
+            event_id,
+        )
+
 
 
 def process_exposure(

@@ -617,12 +617,36 @@ Determine whether the RAG evidence is sufficient.
                 "An unverified claim is not automatically false."
             )
 
+        dimension_eligibility = (
+            ScoringPolicy.dimension_eligibility(
+                misinformation_verdict=response.misinformation.verdict,
+                misinformation_confidence=(
+                    response.misinformation.confidence
+                ),
+                disturbing_confidence=(
+                    response.disturbing_content.confidence
+                ),
+                fear_anxiety_confidence=(
+                    response.fear_anxiety.confidence
+                ),
+            )
+        )
+
         result = ScoringPolicy.classify(
             misinformation=response.misinformation.score,
             misinformation_verdict=response.misinformation.verdict,
             disturbing=response.disturbing_content.score,
             fear_anxiety=response.fear_anxiety.score,
             confidence=response.overall_confidence,
+            misinformation_confidence=(
+                response.misinformation.confidence
+            ),
+            disturbing_confidence=(
+                response.disturbing_content.confidence
+            ),
+            fear_anxiety_confidence=(
+                response.fear_anxiety.confidence
+            ),
         )
 
         handoff_required = (
@@ -633,6 +657,7 @@ Determine whether the RAG evidence is sufficient.
             update={
                 "content_id": evaluation_input.content_id,
                 "result": result,
+                "dimension_eligibility": dimension_eligibility,
                 "evidence": valid_evidence,
                 "uncertainties": uncertainties,
                 "rag_used": rag_used,

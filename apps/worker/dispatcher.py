@@ -1,4 +1,3 @@
-
 from __future__ import annotations
 
 import asyncio
@@ -12,12 +11,12 @@ from sqlalchemy import and_, or_, select
 
 from apps.api.app.core.config import settings
 from apps.api.app.db import SessionLocal
-from apps.api.app.models import (
-    ExposureEvent,
-    OutboxEvent,
-    WorkflowJob,
+from apps.api.app.models import ExposureEvent, OutboxEvent, WorkflowJob
+from apps.worker.worker import (
+    mark_workflow_failed,
+    process_exposure,
+    send_email,
 )
-from apps.worker.worker import process_exposure, send_email
 
 
 logger = logging.getLogger(__name__)
@@ -36,6 +35,8 @@ notifications_queue = Queue(
     default_timeout=300,
 )
 
+ACTIVE_WORKFLOW_STATUSES = ("queued", "processing", "retrying")
+
 
 async def has_older_unfinished_job(
     db,
@@ -43,13 +44,10 @@ async def has_older_unfinished_job(
     current_job: WorkflowJob,
 ) -> bool:
     """
-    Return True if this user has an older workflow that has
-    not completed.
+    Return True when this user has an older workflow that is still active.
 
-    This deliberately blocks later jobs when an older job is
-    queued, processing, or retrying.
+    Failed and cancelled workflows are terminal and must not block FIFO.
     """
-
     older_job_id = await db.scalar(
         select(WorkflowJob.id)
         .join(
@@ -58,7 +56,7 @@ async def has_older_unfinished_job(
         )
         .where(
             ExposureEvent.user_id == user_id,
-            WorkflowJob.status != "completed",
+            WorkflowJob.status.in_(ACTIVE_WORKFLOW_STATUSES),
             or_(
                 WorkflowJob.created_at < current_job.created_at,
                 and_(
@@ -120,8 +118,6 @@ async def dispatch_once(batch_size: int = 100) -> None:
                         )
                         continue
 
-                    # Verify that the outbox payload points to the
-                    # actual workflow job for this exposure.
                     if job.id != job_id:
                         row.status = "dead"
                         row.attempts += 1
@@ -137,15 +133,24 @@ async def dispatch_once(batch_size: int = 100) -> None:
                         row.attempts += 1
                         continue
 
-                    # Per-user FIFO gate.
+                    if job.status in {"failed", "cancelled"}:
+                        # Do not silently requeue a terminal workflow.
+                        row.status = "dead"
+                        row.attempts += 1
+                        logger.warning(
+                            "Not dispatching terminal workflow %s (%s)",
+                            job.id,
+                            job.status,
+                        )
+                        continue
+
                     if await has_older_unfinished_job(
                         db=db,
                         user_id=event.user_id,
                         current_job=job,
                     ):
-                        # Leave this outbox row pending.
-                        # It will be checked again after the older
-                        # workflow completes.
+                        # Keep this outbox event pending. It will be retried
+                        # after the older workflow reaches a terminal state.
                         continue
 
                     ingestion_queue.enqueue(
@@ -159,6 +164,7 @@ async def dispatch_once(batch_size: int = 100) -> None:
                         ),
                         result_ttl=86400,
                         failure_ttl=604800,
+                        on_failure=mark_workflow_failed,
                     )
 
                 elif row.topic == "send_email":
@@ -199,14 +205,13 @@ async def dispatch_once(batch_size: int = 100) -> None:
                 row.attempts += 1
 
             except DuplicateJobError:
-                # The job already exists in RQ. It has either been
-                # queued, started, or completed.
+                # The deterministic RQ job ID already exists.
                 row.status = "published"
                 row.published_at = datetime.now(timezone.utc)
                 row.attempts += 1
 
             except Exception:
-                # Keep the row pending for a future retry.
+                # Leave it pending for a future dispatcher iteration.
                 row.attempts += 1
                 logger.exception(
                     "Failed to dispatch outbox event %s",

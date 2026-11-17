@@ -175,7 +175,7 @@ class UserIntelligence(Base):
     methodology_version: Mapped[str] = mapped_column(
         String(40),
         nullable=False,
-        default="2.0.0",
+        default="2.1.0",
     )
 
     generated_at: Mapped[datetime] = mapped_column(

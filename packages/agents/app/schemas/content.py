@@ -94,6 +94,10 @@ class ContentEvaluationOutput(StrictModel):
         ge=0.0,
         le=1.0,
     )
+    
+    dimension_eligibility: dict[str, bool] = Field(
+        default_factory=dict
+    )
 
     evidence: list[EvidenceItem] = Field(default_factory=list)
 
