@@ -1,191 +1,194 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field
+
+from intelligence.policy import (
+    event_weight,
+    time_decay,
+)
 
 
 class ExposureEvent(BaseModel):
+    event_id: str
+    event_type: str
     occurred_at: datetime
 
-    misinformation_score: float = Field(
-        default=0, ge=0, le=1
+    misinformation_score: float | None = Field(
+        default=None, ge=0, le=1
     )
-    disturbing_score: float = Field(
-        default=0, ge=0, le=1
+    disturbing_score: float | None = Field(
+        default=None, ge=0, le=1
     )
-    fear_anxiety_score: float = Field(
-        default=0, ge=0, le=1
+    fear_anxiety_score: float | None = Field(
+        default=None, ge=0, le=1
     )
 
     evaluation_result: Literal[
         "HIT", "MISS", "INCONCLUSIVE"
     ] = "INCONCLUSIVE"
 
-    @field_validator("occurred_at")
-    @classmethod
-    def normalize_datetime(cls, value):
-        if value.tzinfo is None:
-            return value.replace(tzinfo=timezone.utc)
 
-        return value.astimezone(timezone.utc)
-
-
-class DimensionMetrics(BaseModel):
-    exposure_count: int
-    mean_score: float
-    high_exposure_count: int
+class DimensionState(BaseModel):
+    weighted_score: float = 0.0
+    weighted_exposure: float = 0.0
+    exposure_count: int = 0
+    high_exposure_count: int = 0
 
 
-class IntelligenceResult(BaseModel):
+class IntelligenceState(BaseModel):
     user_id: str
     generated_at: datetime
-    window_days: int
+    state_version: int = 0
+    methodology_version: str = "2.0.0"
 
-    total_exposures: int
-    evaluated_exposures: int
-    hit_count: int
-    inconclusive_count: int
+    total_exposures: int = 0
+    evaluated_exposures: int = 0
+    inconclusive_exposures: int = 0
 
-    misinformation: DimensionMetrics
-    disturbing_content: DimensionMetrics
-    fear_anxiety: DimensionMetrics
+    misinformation: DimensionState = Field(
+        default_factory=DimensionState
+    )
+    disturbing_content: DimensionState = Field(
+        default_factory=DimensionState
+    )
+    fear_anxiety: DimensionState = Field(
+        default_factory=DimensionState
+    )
 
-    overall_exposure_index: float
+    overall_exposure_index: float = 0.0
 
     trend: Literal[
         "INSUFFICIENT_DATA",
         "LOW",
         "MODERATE",
         "ELEVATED",
-    ]
+    ] = "INSUFFICIENT_DATA"
 
-    interpretation: str
-    methodology_version: str = "1.1.0"
+    interpretation: str = (
+        "Insufficient evaluated exposure history."
+    )
 
 
 class Agent2:
-    """
-    Deterministic exposure aggregation.
-
-    This is an informational exposure indicator,
-    not a clinical or diagnostic model.
-    """
-
     THRESHOLD = 0.60
+    HALF_LIFE_DAYS = 14.0
+    MINIMUM_EVALUATED_EVENTS = 5
 
-    @staticmethod
-    def _dimension(
-        values: list[float],
-    ) -> DimensionMetrics:
-
-        return DimensionMetrics(
-            exposure_count=len(values),
-            mean_score=(
-                round(sum(values) / len(values), 4)
-                if values else 0.0
-            ),
-            high_exposure_count=sum(
-                value >= Agent2.THRESHOLD
-                for value in values
-            ),
-        )
-
-    def evaluate(
+    def update(
         self,
         user_id: str,
-        events: list[ExposureEvent],
+        previous_state: dict | None,
+        new_events: list[ExposureEvent],
         window_days: int = 30,
-    ) -> IntelligenceResult:
+    ) -> IntelligenceState:
 
         if not 1 <= window_days <= 365:
-            raise ValueError(
-                "window_days must be between 1 and 365."
-            )
+            raise ValueError("Invalid observation window.")
 
         now = datetime.now(timezone.utc)
-        cutoff = now - timedelta(days=window_days)
 
-        selected = [
-            event for event in events
-            if cutoff <= event.occurred_at <= now
-        ]
-
-        evaluated = [
-            event for event in selected
-            if event.evaluation_result != "INCONCLUSIVE"
-        ]
-
-        mis = [
-            event.misinformation_score
-            for event in evaluated
-        ]
-
-        disturbing = [
-            event.disturbing_score
-            for event in evaluated
-        ]
-
-        fear = [
-            event.fear_anxiety_score
-            for event in evaluated
-        ]
-
-        hit_count = sum(
-            event.evaluation_result == "HIT"
-            for event in selected
+        previous = (
+            IntelligenceState.model_validate(previous_state)
+            if previous_state
+            else IntelligenceState(
+                user_id=user_id,
+                generated_at=now,
+            )
         )
 
-        inconclusive_count = sum(
-            event.evaluation_result == "INCONCLUSIVE"
-            for event in selected
-        )
+        if previous.user_id != user_id:
+            raise ValueError("State belongs to another user.")
 
-        means = [
-            sum(values) / len(values)
-            for values in (mis, disturbing, fear)
-            if values
-        ]
+        state = previous.model_copy(deep=True)
 
-        index = (
+        dimensions = {
+            "misinformation": state.misinformation,
+            "disturbing_content": state.disturbing_content,
+            "fear_anxiety": state.fear_anxiety,
+        }
+
+        for event in new_events:
+            state.total_exposures += 1
+
+            if event.evaluation_result == "INCONCLUSIVE":
+                state.inconclusive_exposures += 1
+                continue
+
+            scores = {
+                "misinformation": event.misinformation_score,
+                "disturbing_content": event.disturbing_score,
+                "fear_anxiety": event.fear_anxiety_score,
+            }
+
+            if any(value is None for value in scores.values()):
+                state.inconclusive_exposures += 1
+                continue
+
+            weight = event_weight(event.event_type)
+            decay = time_decay(
+                event.occurred_at,
+                now,
+                self.HALF_LIFE_DAYS,
+            )
+
+            effective_weight = weight * decay
+
+            state.evaluated_exposures += 1
+
+            for name, score in scores.items():
+                metric = dimensions[name]
+
+                metric.weighted_score += (
+                    float(score) * effective_weight
+                )
+
+                metric.weighted_exposure += effective_weight
+                metric.exposure_count += 1
+
+                if score >= self.THRESHOLD:
+                    metric.high_exposure_count += 1
+
+        means = []
+
+        for metric in dimensions.values():
+            if metric.weighted_exposure > 0:
+                means.append(
+                    metric.weighted_score /
+                    metric.weighted_exposure
+                )
+
+        state.overall_exposure_index = (
             round(sum(means) / len(means), 4)
-            if evaluated else 0.0
+            if means else 0.0
         )
 
-        if len(evaluated) < 5:
-            trend = "INSUFFICIENT_DATA"
-        elif index >= 0.60:
-            trend = "ELEVATED"
-        elif index >= 0.30:
-            trend = "MODERATE"
+        if state.evaluated_exposures < self.MINIMUM_EVALUATED_EVENTS:
+            state.trend = "INSUFFICIENT_DATA"
+        elif state.overall_exposure_index >= 0.60:
+            state.trend = "ELEVATED"
+        elif state.overall_exposure_index >= 0.30:
+            state.trend = "MODERATE"
         else:
-            trend = "LOW"
+            state.trend = "LOW"
 
         interpretations = {
             "INSUFFICIENT_DATA":
-                "Insufficient evaluated exposure history for a stable summary.",
-            "ELEVATED":
-                "Elevated measured exposure indicator. Review recent exposure patterns.",
-            "MODERATE":
-                "Moderate measured exposure indicator. Continue monitoring patterns.",
+                "Insufficient evaluated exposure history.",
             "LOW":
-                "Low measured exposure indicator in this observation window.",
+                "Low measured exposure indicator.",
+            "MODERATE":
+                "Moderate measured exposure indicator.",
+            "ELEVATED":
+                "Elevated measured exposure indicator.",
         }
 
-        return IntelligenceResult(
-            user_id=user_id,
-            generated_at=now,
-            window_days=window_days,
-            total_exposures=len(selected),
-            evaluated_exposures=len(evaluated),
-            hit_count=hit_count,
-            inconclusive_count=inconclusive_count,
-            misinformation=self._dimension(mis),
-            disturbing_content=self._dimension(disturbing),
-            fear_anxiety=self._dimension(fear),
-            overall_exposure_index=index,
-            trend=trend,
-            interpretation=interpretations[trend],
-        )
+        state.user_id = user_id
+        state.generated_at = now
+        state.state_version += 1
+        state.interpretation = interpretations[state.trend]
+
+        return state

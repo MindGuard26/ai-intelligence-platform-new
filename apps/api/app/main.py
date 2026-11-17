@@ -10,9 +10,9 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.config import settings
-from app.db import engine, get_session
-from app.models import (
+from apps.api.app.core.config import settings
+from apps.api.app.db import engine, get_session
+from apps.api.app.models import (
     Base, ContentEvaluation, ContentItem, ExposureEvent, NotificationPreference,
     OutboxEvent, User, UserIntelligence, UserProfile, WorkflowJob,
 )

@@ -1,6 +1,6 @@
 import hmac
 from fastapi import Header, HTTPException, status
-from app.core.config import settings
+from apps.api.app.core.config import settings
 
 
 def _bearer_token(authorization: str | None) -> str:

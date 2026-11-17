@@ -5,6 +5,10 @@ from sqlalchemy import String, Text, Boolean, DateTime, Float, Integer, ForeignK
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
+from datetime import datetime
+
+
+
 def utcnow(): return datetime.now(timezone.utc)
 class Base(DeclarativeBase): pass
 class User(Base):
@@ -15,13 +19,32 @@ class User(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     profile: Mapped[UserProfile] = relationship(back_populates="user", uselist=False)
+
 class UserProfile(Base):
     __tablename__ = "user_profiles"
-    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
-    preferences: Mapped[dict] = mapped_column(JSON, default=dict)
-    latest_intelligence: Mapped[dict | None] = mapped_column(JSON)
-    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
-    user: Mapped[User] = relationship(back_populates="profile")
+
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+
+    preferences: Mapped[dict] = mapped_column(
+        JSON,
+        default=dict,
+        nullable=False,
+    )
+
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utcnow,
+        onupdate=utcnow,
+        nullable=False,
+    )
+
+    user: Mapped[User] = relationship(
+        back_populates="profile"
+    )
+
 class SocialIntegration(Base):
     __tablename__ = "social_integrations"
     id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: str(uuid4()))
@@ -121,13 +144,45 @@ class ContentEvaluation(Base):
         default=utcnow,
         nullable=False,
     )
+
 class UserIntelligence(Base):
     __tablename__ = "user_intelligence"
-    id: Mapped[str] = mapped_column(String(64), primary_key=True, default=lambda: str(uuid4()))
-    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
-    window_days: Mapped[int] = mapped_column(Integer)
-    payload: Mapped[dict] = mapped_column(JSON)
-    generated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+
+    window_days: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=30,
+    )
+
+    payload: Mapped[dict] = mapped_column(
+        JSON,
+        nullable=False,
+        default=dict,
+    )
+
+    state_version: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,
+    )
+
+    methodology_version: Mapped[str] = mapped_column(
+        String(40),
+        nullable=False,
+        default="2.0.0",
+    )
+
+    generated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utcnow,
+        nullable=False,
+    )
+
 class NotificationPreference(Base):
     __tablename__ = "notification_preferences"
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
@@ -169,3 +224,56 @@ class WorkflowJob(Base):
     error: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+
+
+
+class IntelligenceHistory(Base):
+    __tablename__ = "intelligence_history"
+
+    id: Mapped[str] = mapped_column(
+        String(64),
+        primary_key=True,
+    )
+
+    user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+
+    trigger_event_id: Mapped[str] = mapped_column(
+        ForeignKey("exposure_events.id"),
+        nullable=False,
+        unique=True,
+    )
+
+    previous_state: Mapped[dict] = mapped_column(
+        JSON,
+        nullable=False,
+    )
+
+    new_state: Mapped[dict] = mapped_column(
+        JSON,
+        nullable=False,
+    )
+
+    events_processed: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+    )
+
+    methodology_version: Mapped[str] = mapped_column(
+        String(40),
+        nullable=False,
+    )
+
+    state_version: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+    )
+
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=utcnow,
+        nullable=False,
+    )
