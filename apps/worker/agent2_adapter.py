@@ -1,9 +1,20 @@
 
-from datetime import datetime
+from datetime import datetime, timezone
 
 from intelligence import Agent2, ExposureEvent
 
 agent2 = Agent2()
+
+
+def parse_datetime(value: str) -> datetime:
+    parsed = datetime.fromisoformat(
+        value.replace("Z", "+00:00")
+    )
+
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+
+    return parsed.astimezone(timezone.utc)
 
 
 def evaluate_user_exposure(
@@ -11,24 +22,35 @@ def evaluate_user_exposure(
     events: list[dict],
     window_days: int,
 ) -> dict:
+
     normalized_events = []
 
     for event in events:
         evaluation = event.get("evaluation") or {}
 
+        misinformation = evaluation.get(
+            "misinformation", {}
+        )
+        disturbing = evaluation.get(
+            "disturbing_content", {}
+        )
+        fear = evaluation.get(
+            "fear_anxiety", {}
+        )
+
         normalized_events.append(
             ExposureEvent(
-                occurred_at=datetime.fromisoformat(
-                    event["occurred_at"].replace("Z", "+00:00")
+                occurred_at=parse_datetime(
+                    event["occurred_at"]
                 ),
-                misinformation_score=(
-                    evaluation.get("misinformation", {}).get("score", 0)
+                misinformation_score=misinformation.get(
+                    "score", 0
                 ),
-                disturbing_score=(
-                    evaluation.get("disturbing_content", {}).get("score", 0)
+                disturbing_score=disturbing.get(
+                    "score", 0
                 ),
-                fear_anxiety_score=(
-                    evaluation.get("fear_anxiety", {}).get("score", 0)
+                fear_anxiety_score=fear.get(
+                    "score", 0
                 ),
                 evaluation_result=evaluation.get(
                     "result", "INCONCLUSIVE"
