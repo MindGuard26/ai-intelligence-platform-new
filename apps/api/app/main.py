@@ -4,7 +4,7 @@ import hashlib
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -16,7 +16,14 @@ from apps.api.app.models import (
     Base, ContentEvaluation, ContentItem, ExposureEvent, NotificationPreference,
     OutboxEvent, User, UserIntelligence, UserProfile, WorkflowJob,
 )
-from apps.api.app.schemas import ExposureAccepted, ExposureIn, PreferencesIn, ProfilePatch
+from apps.api.app.schemas import (
+    ExposureAccepted,
+    ExposureIn,
+    InternalContext,
+    PreferencesIn,
+    ProfilePatch,
+)
+
 from apps.api.app.security import require_internal_token, require_social_key
 
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -192,15 +199,37 @@ async def ingest_exposure(
         raise HTTPException(status_code=409, detail="Conflicting event or content identifier")
 
 
+
 @app.get(settings.api_prefix + "/jobs/{job_id}")
 async def get_job(
     job_id: str,
-    _=Depends(require_social_key),
+    source: str = Depends(require_social_key),
     db: AsyncSession = Depends(get_session),
 ):
-    job = await db.get(WorkflowJob, job_id)
-    if not job:
-        raise HTTPException(404, "Job not found")
+    """
+    Return a workflow job only if it belongs to the
+    authenticated social integration.
+    """
+
+    job = await db.scalar(
+        select(WorkflowJob)
+        .join(
+            ExposureEvent,
+            WorkflowJob.event_id == ExposureEvent.id,
+        )
+        .where(
+            WorkflowJob.id == job_id,
+            ExposureEvent.source == source,
+        )
+    )
+
+    # Return the same response for missing and unauthorized jobs.
+    if job is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Job not found",
+        )
+
     return {
         "job_id": job.id,
         "status": job.status,
@@ -236,6 +265,7 @@ async def get_profile(
     }
 
 
+
 @app.patch(settings.api_prefix + "/users/{user_id}/profile")
 async def update_profile(
     user_id: str,
@@ -244,13 +274,32 @@ async def update_profile(
     db: AsyncSession = Depends(get_session),
 ):
     user = await db.get(User, user_id)
-    if not user:
-        raise HTTPException(404, "User not found")
-    for key, value in payload.model_dump(exclude_unset=True).items():
-        setattr(user, key, value)
-    await db.commit()
-    return {"status": "updated", "user_id": user_id}
 
+    if user is None:
+        raise HTTPException(
+            status_code=404,
+            detail="User not found",
+        )
+
+    updates = payload.model_dump(exclude_unset=True)
+
+    for key, value in updates.items():
+        setattr(user, key, value)
+
+    try:
+        await db.commit()
+    except IntegrityError as exc:
+        await db.rollback()
+
+        raise HTTPException(
+            status_code=409,
+            detail="Profile update conflicts with existing data",
+        ) from exc
+
+    return {
+        "status": "updated",
+        "user_id": user_id,
+    }
 
 @app.put(settings.api_prefix + "/users/{user_id}/notification-preferences")
 async def update_preferences(
@@ -297,15 +346,16 @@ async def get_intelligence(
     return row.payload
 
 
-@app.get("/internal/v1/users/{user_id}/context")
+@app.get(
+    "/internal/v1/users/{user_id}/context",
+    response_model=InternalContext,
+)
 async def internal_user_context(
     user_id: str,
-    window_days: int = 30,
+    window_days: int = Query(default=30, ge=1, le=365),
     _=Depends(require_internal_token),
     db: AsyncSession = Depends(get_session),
 ):
-    if not 1 <= window_days <= 365:
-        raise HTTPException(422, "window_days must be between 1 and 365")
     cutoff = datetime.now(timezone.utc) - timedelta(days=window_days)
     latest_evaluation_id = (
         select(ContentEvaluation.id)
