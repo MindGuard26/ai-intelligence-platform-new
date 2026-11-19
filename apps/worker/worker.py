@@ -46,26 +46,32 @@ notifications_queue = Queue(
 )
 
 
+
 async def _process_exposure(
     event_id: str,
     job_id: str,
 ) -> None:
-
     async with SessionLocal() as db:
         event = await db.get(ExposureEvent, event_id)
         job = await db.get(WorkflowJob, job_id)
 
-        if event is None or job is None:
-            logger.error(
-                "Exposure event or workflow job missing: %s",
-                event_id,
+        if event is None:
+            raise RuntimeError(
+                f"Exposure event {event_id} does not exist"
             )
-            return
+
+        if job is None:
+            raise RuntimeError(
+                f"Workflow job {job_id} does not exist"
+            )
 
         if job.event_id != event.id:
-            raise RuntimeError("Workflow job does not belong to this event")
+            raise RuntimeError(
+                "Workflow job does not belong to this event"
+            )
 
-        if job.status == "completed":
+        # Never restart terminal workflows.
+        if job.status in {"completed", "failed", "cancelled"}:
             return
 
         content = await db.get(ContentItem, event.content_id)
@@ -75,6 +81,15 @@ async def _process_exposure(
                 f"Content {event.content_id} does not exist"
             )
 
+        expected_version = (
+            settings.agent1_evaluation_version.strip()
+        )
+
+        if not expected_version:
+            raise RuntimeError(
+                "Agent 1 evaluation version is not configured"
+            )
+
         job.status = "processing"
         job.stage = "agent1"
         job.error = None
@@ -82,11 +97,13 @@ async def _process_exposure(
         await db.commit()
 
         try:
-            # Reuse the latest evaluation for the content.
+            # Reuse only an evaluation from the expected version.
             evaluation_row = await db.scalar(
                 select(ContentEvaluation)
                 .where(
-                    ContentEvaluation.content_id == content.id
+                    ContentEvaluation.content_id == content.id,
+                    ContentEvaluation.evaluation_version
+                    == expected_version,
                 )
                 .order_by(
                     ContentEvaluation.created_at.desc(),
@@ -99,7 +116,6 @@ async def _process_exposure(
                 async with httpx.AsyncClient(
                     timeout=settings.agent1_timeout_seconds
                 ) as client:
-
                     response = await client.post(
                         (
                             f"{settings.agent1_url.rstrip('/')}"
@@ -108,7 +124,8 @@ async def _process_exposure(
                         headers={
                             "Authorization": (
                                 "Bearer "
-                                + settings.internal_service_token.get_secret_value()
+                                + settings.internal_service_token
+                                .get_secret_value()
                             )
                         },
                         json={
@@ -129,22 +146,54 @@ async def _process_exposure(
 
                 evaluation = body.get("evaluation", body)
 
+
+                if evaluation.get("result") not in {
+                    "HIT",
+                    "MISS",
+                    "INCONCLUSIVE",
+                }:
+                    raise RuntimeError(
+                        "Agent 1 returned an invalid evaluation result"
+                    )
+
+                returned_version = evaluation.get(
+                    "evaluation_version"
+                )
+
+                if returned_version != expected_version:
+                    raise RuntimeError(
+                        "Agent 1 evaluation version mismatch: "
+                        f"expected {expected_version}, "
+                        f"received {returned_version!r}"
+                    )
+
+                eligibility = evaluation.get(
+                    "dimension_eligibility"
+                )
+
+                required_dimensions = {
+                    "misinformation",
+                    "disturbing_content",
+                    "fear_anxiety",
+                }
+
                 if (
-                    not isinstance(evaluation, dict)
-                    or "result" not in evaluation
+                    not isinstance(eligibility, dict)
+                    or not required_dimensions.issubset(eligibility)
+                    or any(
+                        not isinstance(eligibility[key], bool)
+                        for key in required_dimensions
+                    )
                 ):
                     raise RuntimeError(
-                        "Agent 1 returned an unexpected response schema"
+                        "Agent 1 returned invalid dimension eligibility"
                     )
 
                 evaluation_row = ContentEvaluation(
                     content_id=content.id,
                     result=evaluation["result"],
                     payload=evaluation,
-                    evaluation_version=evaluation.get(
-                        "evaluation_version",
-                        "unknown",
-                    ),
+                    evaluation_version=returned_version,
                 )
 
                 db.add(evaluation_row)
@@ -153,11 +202,49 @@ async def _process_exposure(
             else:
                 evaluation = evaluation_row.payload
 
+                if not isinstance(evaluation, dict):
+                    raise RuntimeError(
+                        "Stored Agent 1 evaluation payload is invalid"
+                    )
+
+                if evaluation.get("evaluation_version") != expected_version:
+                    raise RuntimeError(
+                        "Stored evaluation payload version mismatch"
+                    )
+
+                eligibility = evaluation.get("dimension_eligibility")
+
+                required_dimensions = {
+                    "misinformation",
+                    "disturbing_content",
+                    "fear_anxiety",
+                }
+
+                if (
+                    not isinstance(eligibility, dict)
+                    or not required_dimensions.issubset(eligibility)
+                    or any(
+                        not isinstance(eligibility[key], bool)
+                        for key in required_dimensions
+                    )
+                ):
+                    raise RuntimeError(
+                        "Stored evaluation has invalid dimension eligibility"
+                    )
+
+                if evaluation.get("result") not in {
+                    "HIT",
+                    "MISS",
+                    "INCONCLUSIVE",
+                }:
+                    raise RuntimeError(
+                        "Stored evaluation has an invalid result"
+                    )
+
             job.stage = "agent2"
             await db.commit()
 
-            # Agent 2 is a required step.
-            # Do not complete the workflow if it fails.
+            # Agent 2 is a required workflow step.
             await _run_agent2(
                 db=db,
                 user_id=event.user_id,
@@ -168,8 +255,6 @@ async def _process_exposure(
             job.stage = "completed"
             job.error = None
 
-            # The snapshot, history, and job completion are committed
-            # together after Agent 2 succeeds.
             await db.commit()
 
             logger.info(
@@ -182,7 +267,14 @@ async def _process_exposure(
 
             job = await db.get(WorkflowJob, job_id)
 
-            if job is not None:
+            if (
+                job is not None
+                and job.status not in {
+                    "completed",
+                    "failed",
+                    "cancelled",
+                }
+            ):
                 job.error = (
                     "Processing attempt failed; "
                     "RQ retry policy will decide the final outcome."
@@ -194,6 +286,7 @@ async def _process_exposure(
                 "Exposure workflow failed: %s",
                 event_id,
             )
+
             raise
         
 
@@ -204,35 +297,40 @@ def mark_workflow_failed(job, connection, exception_type, exception_value, trace
     This is deliberately a synchronous RQ callback. It updates the
     database using the async SQLAlchemy session through asyncio.run().
     """
+        
     event_id = None
+    job_id = None
 
-    if job is not None and job.args:
-        event_id = job.args[0]
+    if job is not None and len(job.args) >= 2:
+        event_id, job_id = job.args[:2]
 
-    if not event_id:
+    if not event_id or not job_id:
         logger.error(
-            "RQ failure callback received a job without an event ID: %s",
+            "RQ failure callback received invalid job arguments: %s",
             getattr(job, "id", None),
         )
         return
 
+
     async def _mark_failed():
         async with SessionLocal() as db:
-            workflow = await db.scalar(
-                select(WorkflowJob).where(
-                    WorkflowJob.event_id == str(event_id)
-                )
-            )
+            workflow = await db.get(WorkflowJob, str(job_id))
 
             if workflow is None:
                 logger.error(
-                    "Cannot mark failed workflow; no row for event %s",
-                    event_id,
+                    "Cannot mark failed workflow; job %s does not exist",
+                    job_id,
                 )
                 return
 
-            # Never overwrite a workflow that completed successfully.
-            if workflow.status == "completed":
+            if workflow.event_id != str(event_id):
+                logger.error(
+                    "RQ failure callback event/job mismatch: %s",
+                    job_id,
+                )
+                return
+
+            if workflow.status in {"completed", "cancelled"}:
                 return
 
             workflow.status = "failed"
@@ -243,6 +341,7 @@ def mark_workflow_failed(job, connection, exception_type, exception_value, trace
             )[:2000]
 
             await db.commit()
+
 
     try:
         asyncio.run(_mark_failed())
@@ -319,10 +418,14 @@ async def _run_agent2(
     previous_history_state = previous_state or {}
 
     # Select the latest evaluation for each content item.
+    
+    expected_version = settings.agent1_evaluation_version.strip()
+
     latest_evaluation_id = (
         select(ContentEvaluation.id)
         .where(
-            ContentEvaluation.content_id == ExposureEvent.content_id
+            ContentEvaluation.content_id == ExposureEvent.content_id,
+            ContentEvaluation.evaluation_version == expected_version,
         )
         .order_by(
             ContentEvaluation.created_at.desc(),
@@ -332,6 +435,7 @@ async def _run_agent2(
         .correlate(ExposureEvent)
         .scalar_subquery()
     )
+
 
     # Recalculate the complete current rolling window.
     # Agent 2 uses previous_state for versioning, not score accumulation.

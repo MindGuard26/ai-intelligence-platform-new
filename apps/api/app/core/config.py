@@ -31,6 +31,7 @@ class Settings(BaseSettings):
     email_from: str = "Exposure Reports <reports@example.com>"
     scheduler_poll_seconds: int = 30
     outbox_poll_seconds: int = 2
+    agent1_evaluation_version: str = "1.0.0"
 
     @property
     def api_keys(self) -> dict[str, str]:
