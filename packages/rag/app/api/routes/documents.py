@@ -24,7 +24,6 @@ from app.services.documents.metadata import (
     update_document,
     list_documents,
 )
-from app.workers.jobs import index_document
 
 from app.workers.jobs import index_document, mark_indexing_failed
 
