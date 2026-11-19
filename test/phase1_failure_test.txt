@@ -1,0 +1,10 @@
+Phase 1 failure recovery test.
+
+This document is used to verify that the RAG worker
+correctly records indexing failures and supports retry.
+
+{
+  "document_id": "14edcfca-a2af-43b8-af89-2625748341bc",
+  "filename": "phase1_failure_test.txt",
+  "status": "queued"
+}

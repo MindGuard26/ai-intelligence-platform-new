@@ -1,3 +1,4 @@
+
 from rq import Worker
 
 from app.db.valkey import redis_client
@@ -9,4 +10,4 @@ worker = Worker(
 )
 
 if __name__ == "__main__":
-    worker.work()
+    worker.work(with_scheduler=True)
