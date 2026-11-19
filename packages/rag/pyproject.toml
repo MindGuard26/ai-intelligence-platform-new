@@ -27,7 +27,7 @@ dependencies = [
 ]
 
 [project.scripts]
-rag = "rag:main"
+rag = "app.cli.main:main"
 
 [build-system]
 requires = ["setuptools>=68"]
