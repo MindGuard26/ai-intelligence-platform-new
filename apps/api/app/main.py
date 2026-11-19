@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from apps.api.app.core.config import settings
-from apps.api.app.db import engine, get_session
+from apps.api.app.db import engine, get_session , SessionLocal
 from apps.api.app.models import (
     Base, ContentEvaluation, ContentItem, ExposureEvent, NotificationPreference,
     OutboxEvent, User, UserIntelligence, UserProfile, WorkflowJob,
@@ -54,13 +54,15 @@ async def health():
 async def readiness():
     checks = {}
 
+    # Check PostgreSQL
     try:
-        async with get_session() as db:
+        async with SessionLocal() as db:
             await db.execute(text("SELECT 1"))
         checks["database"] = "ok"
     except Exception:
         checks["database"] = "unavailable"
 
+    # Check Valkey
     redis_client = Redis.from_url(settings.valkey_url)
 
     try:
@@ -89,7 +91,6 @@ async def readiness():
         "status": "ready",
         "checks": checks,
     }
-
 
 @app.post(settings.api_prefix + "/events/exposure", response_model=ExposureAccepted, status_code=202)
 async def ingest_exposure(

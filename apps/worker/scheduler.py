@@ -1,12 +1,15 @@
 import asyncio
 from datetime import datetime, timedelta, timezone
 
+import logging
+
 from sqlalchemy import select
 
 from apps.api.app.core.config import settings
 from apps.api.app.db import SessionLocal
 from apps.api.app.models import NotificationDelivery, NotificationPreference, OutboxEvent, User, UserProfile
 
+logger = logging.getLogger(__name__)
 
 async def schedule_once(batch_size: int = 200):
     now = datetime.now(timezone.utc)
@@ -19,8 +22,9 @@ async def schedule_once(batch_size: int = 200):
                 NotificationPreference.next_report_at.is_not(None),
                 NotificationPreference.next_report_at <= now,
             )
-            .with_for_update(skip_locked=True)
+            .order_by(NotificationPreference.next_report_at.asc())
             .limit(batch_size)
+            .with_for_update(skip_locked=True)
         )).scalars().all()
 
         for pref in due:
@@ -56,10 +60,40 @@ async def schedule_once(batch_size: int = 200):
 
 
 async def main():
-    while True:
-        await schedule_once()
-        await asyncio.sleep(settings.scheduler_poll_seconds)
+    poll_interval = max(
+        settings.scheduler_poll_seconds,
+        1,
+    )
 
+    retry_delay = poll_interval
+    max_retry_delay = 300
+
+    while True:
+        try:
+            await schedule_once()
+
+            # Reset backoff after a successful run.
+            retry_delay = poll_interval
+
+        except asyncio.CancelledError:
+            raise
+
+        except Exception:
+            logger.exception(
+                "Scheduler cycle failed; retrying in %s seconds",
+                retry_delay,
+            )
+
+            await asyncio.sleep(retry_delay)
+
+            retry_delay = min(
+                retry_delay * 2,
+                max_retry_delay,
+            )
+
+            continue
+
+        await asyncio.sleep(poll_interval)
 
 if __name__ == "__main__":
     asyncio.run(main())
