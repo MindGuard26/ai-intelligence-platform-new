@@ -44,8 +44,10 @@ services:
       qdrant:
         condition: service_started
 
+  
   valkey:
     image: valkey/valkey:8
+    command: ["valkey-server", "--appendonly", "yes"]
 
     ports:
       - "6379:6379"
