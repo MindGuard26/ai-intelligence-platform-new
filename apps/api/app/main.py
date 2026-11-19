@@ -19,6 +19,11 @@ from apps.api.app.models import (
 from apps.api.app.schemas import ExposureAccepted, ExposureIn, PreferencesIn, ProfilePatch
 from apps.api.app.security import require_internal_token, require_social_key
 
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+
+from redis.asyncio import Redis
+from sqlalchemy import text
+
 app = FastAPI(title=settings.app_name, version="1.1.0")
 app.add_middleware(
     CORSMiddleware,
@@ -45,6 +50,47 @@ async def health():
     return {"status": "ok", "service": "platform-api"}
 
 
+@app.get("/ready")
+async def readiness():
+    checks = {}
+
+    try:
+        async with get_session() as db:
+            await db.execute(text("SELECT 1"))
+        checks["database"] = "ok"
+    except Exception:
+        checks["database"] = "unavailable"
+
+    redis_client = Redis.from_url(settings.valkey_url)
+
+    try:
+        await redis_client.ping()
+        checks["valkey"] = "ok"
+    except Exception:
+        checks["valkey"] = "unavailable"
+    finally:
+        await redis_client.aclose()
+
+    is_ready = all(
+        value == "ok"
+        for value in checks.values()
+    )
+
+    if not is_ready:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "status": "not_ready",
+                "checks": checks,
+            },
+        )
+
+    return {
+        "status": "ready",
+        "checks": checks,
+    }
+
+
 @app.post(settings.api_prefix + "/events/exposure", response_model=ExposureAccepted, status_code=202)
 async def ingest_exposure(
     payload: ExposureIn,
@@ -67,11 +113,32 @@ async def ingest_exposure(
         )
 
     try:
-        user = await db.get(User, payload.user_id)
-        if user is None:
-            db.add(User(id=payload.user_id))
-            db.add(UserProfile(user_id=payload.user_id))
-            db.add(NotificationPreference(user_id=payload.user_id))
+        # Ensure the user exists. Concurrent requests are safe.
+        await db.execute(
+            pg_insert(User)
+            .values(id=payload.user_id)
+            .on_conflict_do_nothing(
+                index_elements=[User.id]
+            )
+        )
+
+        # Ensure the profile exists, including for older users.
+        await db.execute(
+            pg_insert(UserProfile)
+            .values(user_id=payload.user_id)
+            .on_conflict_do_nothing(
+                index_elements=[UserProfile.user_id]
+            )
+        )
+
+        # Ensure notification preferences exist.
+        await db.execute(
+            pg_insert(NotificationPreference)
+            .values(user_id=payload.user_id)
+            .on_conflict_do_nothing(
+                index_elements=[NotificationPreference.user_id]
+            )
+        )
 
         content_hash = hashlib.sha256(payload.content.encode("utf-8")).hexdigest()
         content = await db.get(ContentItem, payload.content_id)
