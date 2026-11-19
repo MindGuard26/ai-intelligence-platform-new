@@ -7,6 +7,9 @@ RUN pip install --no-cache-dir uv
 COPY pyproject.toml uv.lock ./
 COPY packages/rag/pyproject.toml packages/rag/pyproject.toml
 
+ENV UV_HTTP_TIMEOUT=300
+ENV UV_CONCURRENT_DOWNLOADS=2
+
 RUN uv sync \
     --project packages/rag \
     --frozen \
