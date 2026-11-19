@@ -113,3 +113,58 @@ class InternalContext(BaseModel):
     user_id: str
     window_days: int
     events: list[InternalContextEvent] = Field(default_factory=list)
+    
+    
+
+class JobStatusResponse(BaseModel):
+    """Response containing workflow job status."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    job_id: str
+    status: str
+    stage: str
+    error: str | None = None
+    updated_at: datetime
+
+
+class ProfileNotifications(BaseModel):
+    """Notification settings included in a user profile."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    email_enabled: bool
+    threshold_alerts_enabled: bool
+    report_frequency: str
+    threshold: float
+
+
+class ProfileResponse(BaseModel):
+    """User profile response."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    user_id: str
+    email: EmailStr | None = None
+    display_name: str | None = None
+    preferences: dict[str, Any] = Field(default_factory=dict)
+    intelligence: dict[str, Any] | None = None
+    notifications: ProfileNotifications | None = None
+
+
+class ProfileUpdatedResponse(BaseModel):
+    """Confirmation after a profile update."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    status: str
+    user_id: str
+
+
+class PreferencesUpdatedResponse(BaseModel):
+    """Confirmation and saved notification preferences."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    status: str
+    preferences: PreferencesIn

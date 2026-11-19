@@ -20,8 +20,12 @@ from apps.api.app.schemas import (
     ExposureAccepted,
     ExposureIn,
     InternalContext,
+    JobStatusResponse,
     PreferencesIn,
+    PreferencesUpdatedResponse,
     ProfilePatch,
+    ProfileResponse,
+    ProfileUpdatedResponse,
 )
 
 from apps.api.app.security import require_internal_token, require_social_key
@@ -200,7 +204,10 @@ async def ingest_exposure(
 
 
 
-@app.get(settings.api_prefix + "/jobs/{job_id}")
+@app.get(
+    settings.api_prefix + "/jobs/{job_id}",
+    response_model=JobStatusResponse,
+)
 async def get_job(
     job_id: str,
     source: str = Depends(require_social_key),
@@ -239,7 +246,10 @@ async def get_job(
     }
 
 
-@app.get(settings.api_prefix + "/users/{user_id}/profile")
+@app.get(
+    settings.api_prefix + "/users/{user_id}/profile",
+    response_model=ProfileResponse,
+)
 async def get_profile(
     user_id: str,
     _=Depends(require_social_key),
@@ -266,7 +276,11 @@ async def get_profile(
 
 
 
-@app.patch(settings.api_prefix + "/users/{user_id}/profile")
+
+@app.patch(
+    settings.api_prefix + "/users/{user_id}/profile",
+    response_model=ProfileUpdatedResponse,
+)
 async def update_profile(
     user_id: str,
     payload: ProfilePatch,
@@ -301,7 +315,10 @@ async def update_profile(
         "user_id": user_id,
     }
 
-@app.put(settings.api_prefix + "/users/{user_id}/notification-preferences")
+@app.put(
+    settings.api_prefix + "/users/{user_id}/notification-preferences",
+    response_model=PreferencesUpdatedResponse,
+)
 async def update_preferences(
     user_id: str,
     payload: PreferencesIn,
