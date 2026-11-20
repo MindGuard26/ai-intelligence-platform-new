@@ -30,3 +30,9 @@ build
 # Node dependencies, if present
 node_modules
 **/node_modules
+
+
+# Large datasets
+datasets/
+*.json
+*.jsonl
