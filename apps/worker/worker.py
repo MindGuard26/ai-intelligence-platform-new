@@ -28,8 +28,23 @@ from apps.api.app.models import (
 )
 from apps.worker.agent2_adapter import evaluate_user_exposure
 
+import selectors
+import sys
+
 
 logger = logging.getLogger(__name__)
+
+def _run_async_compat(coro):
+    """Run async database operations with a compatible Windows event loop."""
+    if sys.platform == "win32":
+        with asyncio.Runner(
+            loop_factory=lambda: asyncio.SelectorEventLoop(
+                selectors.SelectSelector()
+            )
+        ) as runner:
+            return runner.run(coro)
+
+    return asyncio.run(coro)
 
 redis_conn = Redis.from_url(settings.valkey_url)
 
@@ -291,30 +306,55 @@ async def _process_exposure(
         
 
 
-def mark_workflow_failed(job, connection, exception_type, exception_value, traceback):
-    """Called by RQ after the job has exhausted its retry attempts.
 
-    This is deliberately a synchronous RQ callback. It updates the
-    database using the async SQLAlchemy session through asyncio.run().
+def mark_workflow_failed(
+    job,
+    connection,
+    exception_type,
+    exception_value,
+    traceback,
+):
     """
-        
+    Mark a workflow failed only after RQ has exhausted retries.
+    """
+
+    if job is None:
+        logger.error("RQ failure callback received no job")
+        return
+
+    # RQ invokes this callback on retryable failures too.
+    retries_left = getattr(job, "retries_left", None)
+
+    if retries_left is not None and retries_left > 0:
+        logger.info(
+            "Workflow %s failed, but %s RQ retries remain. "
+            "Keeping workflow retryable.",
+            job.id,
+            retries_left,
+        )
+        return
+
     event_id = None
     job_id = None
 
-    if job is not None and len(job.args) >= 2:
+    if len(job.args) >= 2:
         event_id, job_id = job.args[:2]
 
     if not event_id or not job_id:
         logger.error(
             "RQ failure callback received invalid job arguments: %s",
-            getattr(job, "id", None),
+            job.id,
         )
         return
 
-
     async def _mark_failed():
+
         async with SessionLocal() as db:
-            workflow = await db.get(WorkflowJob, str(job_id))
+
+            workflow = await db.get(
+                WorkflowJob,
+                str(job_id),
+            )
 
             if workflow is None:
                 logger.error(
@@ -335,16 +375,22 @@ def mark_workflow_failed(job, connection, exception_type, exception_value, trace
 
             workflow.status = "failed"
             workflow.stage = "failed"
+
             workflow.error = (
-                f"RQ exhausted retries: {exception_type}: "
-                f"{exception_value}"
+                f"RQ exhausted retries: "
+                f"{exception_type}: {exception_value}"
             )[:2000]
 
             await db.commit()
 
+            logger.error(
+                "Workflow permanently failed after RQ retries: %s",
+                job_id,
+            )
 
     try:
-        asyncio.run(_mark_failed())
+        _run_async_compat(_mark_failed())
+
     except Exception:
         logger.exception(
             "Could not persist terminal failure for event %s",
@@ -357,7 +403,7 @@ def process_exposure(
     event_id: str,
     job_id: str,
 ) -> None:
-    asyncio.run(
+    _run_async_compat(
         _process_exposure(event_id, job_id)
     )
 
@@ -601,7 +647,7 @@ async def _send_email(
 def send_email(
     delivery_id: str,
 ) -> None:
-    asyncio.run(
+    _run_async_compat(
         _send_email(delivery_id)
     )
 
