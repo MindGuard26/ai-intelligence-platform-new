@@ -10,6 +10,7 @@ dependencies = [
     "redis>=5.0",
     "aiosmtplib>=3.0",
     "resend>=2.53.2",
+    "psycopg[binary]>=3.3.9",
 ]
 [tool.uv.sources]
 platform-api = { workspace = true }
