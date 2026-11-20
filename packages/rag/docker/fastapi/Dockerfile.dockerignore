@@ -1,0 +1,8 @@
+**
+!pyproject.toml
+!uv.lock
+!packages/
+!packages/rag/
+!packages/rag/pyproject.toml
+!packages/rag/app/
+!packages/rag/app/**

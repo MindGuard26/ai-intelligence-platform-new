@@ -1,0 +1,12 @@
+**
+!pyproject.toml
+!uv.lock
+!packages/
+!packages/agents/
+!packages/agents/**
+
+# Never include secrets
+.env
+.env.*
+**/.env
+**/.env.*

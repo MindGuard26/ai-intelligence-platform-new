@@ -1,0 +1,195 @@
+services:
+  # Shared infrastructure
+  valkey:
+    image: valkey/valkey:8
+    command: ["valkey-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - valkey-data:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "PING"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant-data:/qdrant/storage
+    restart: unless-stopped
+
+  # RAG system
+  rag-api:
+    build:
+      context: .
+      dockerfile: packages/rag/docker/fastapi/Dockerfile
+    ports:
+      - "8000:8000"
+    env_file:
+      - packages/rag/.env
+    environment:
+      HF_HOME: /root/.cache/huggingface
+      VALKEY_HOST: valkey
+      VALKEY_PORT: 6379
+      QDRANT_HOST: qdrant
+      QDRANT_PORT: 6333
+    volumes:
+      - uploads-data:/app/app/uploads
+      - hf-cache:/root/.cache/huggingface
+    depends_on:
+      valkey:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+    healthcheck:
+      test:
+        ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+  rag-worker:
+    build:
+      context: .
+      dockerfile: packages/rag/docker/worker/Dockerfile
+    env_file:
+      - packages/rag/.env
+    environment:
+      HF_HOME: /root/.cache/huggingface
+      VALKEY_HOST: valkey
+      VALKEY_PORT: 6379
+      QDRANT_HOST: qdrant
+      QDRANT_PORT: 6333
+    volumes:
+      - uploads-data:/app/app/uploads
+      - hf-cache:/root/.cache/huggingface
+    depends_on:
+      valkey:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+    restart: unless-stopped
+
+  # Agent 1
+  agent1:
+    build:
+      context: .
+      dockerfile: packages/agents/Dockerfile
+    env_file:
+      - packages/agents/.env
+    environment:
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?INTERNAL_SERVICE_TOKEN must be set in root .env}
+      AGENT_RAG_BASE_URL: http://rag-api:8000
+    ports:
+      - "8100:8100"
+    depends_on:
+      rag-api:
+        condition: service_healthy
+    healthcheck:
+      test:
+        ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8100/health', timeout=5)"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+  # Main platform API
+  platform-api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    env_file:
+      - .env
+    environment:
+      VALKEY_URL: redis://valkey:6379/0
+      AGENT1_URL: http://agent1:8100
+    ports:
+      - "8001:8000"
+    depends_on:
+      valkey:
+        condition: service_healthy
+      agent1:
+        condition: service_healthy
+    healthcheck:
+      test:
+        ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+  # Platform RQ worker
+  platform-worker:
+    build:
+      context: .
+      dockerfile: apps/worker/Dockerfile
+    env_file:
+      - .env
+    environment:
+      VALKEY_URL: redis://valkey:6379/0
+      AGENT1_URL: http://agent1:8100
+    depends_on:
+      valkey:
+        condition: service_healthy
+      agent1:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Outbox event dispatcher
+  outbox-dispatcher:
+    build:
+      context: .
+      dockerfile: apps/worker/Dockerfile
+    command:
+      ["uv", "run", "--project", "apps/worker", "--no-sync", "python", "-m", "apps.worker.dispatcher"]
+    env_file:
+      - .env
+    environment:
+      VALKEY_URL: redis://valkey:6379/0
+      AGENT1_URL: http://agent1:8100
+    depends_on:
+      valkey:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # Scheduled notification delivery creator
+  scheduler:
+    build:
+      context: .
+      dockerfile: apps/worker/Dockerfile
+    command:
+      ["uv", "run", "--project", "apps/worker", "--no-sync", "python", "-m", "apps.worker.scheduler"]
+    env_file:
+      - .env
+    environment:
+      VALKEY_URL: redis://valkey:6379/0
+      AGENT1_URL: http://agent1:8100
+    depends_on:
+      valkey:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  uploads-data:
+    external: true
+    name: rag_uploads-data
+
+  hf-cache:
+    external: true
+    name: rag_hf-cache
+
+  valkey-data:
+    external: true
+    name: rag_valkey-data
+
+  qdrant-data:
+    external: true
+    name: rag_qdrant-data

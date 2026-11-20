@@ -1,0 +1,17 @@
+**
+!pyproject.toml
+!uv.lock
+!apps/
+!apps/api/
+!apps/api/**
+!apps/worker/
+!apps/worker/**
+!packages/
+!packages/agents/
+!packages/agents/pyproject.toml
+!packages/intelligence/
+!packages/intelligence/pyproject.toml
+!packages/intelligence/src/
+!packages/intelligence/src/**
+!packages/rag/
+!packages/rag/pyproject.toml
