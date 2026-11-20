@@ -89,17 +89,19 @@ class ContentEvaluator:
         self.web_search = web_search or WebSearchAdapter()
 
         self.claim_extractor = self.model.with_structured_output(
-            ClaimExtraction
+            ClaimExtraction,
+            method="function_calling",
         )
 
         self.evaluation_model = self.model.with_structured_output(
-            ContentEvaluationOutput
+            ContentEvaluationOutput,
+            method="function_calling",
         )
 
         self.sufficiency_model = self.model.with_structured_output(
-            RAGEvidenceSufficiency
+            RAGEvidenceSufficiency,
+            method="function_calling",
         )
-
         self.claim_prompt = ChatPromptTemplate.from_messages(
             [
                 ("system", CLAIM_EXTRACTION_PROMPT),

@@ -1,4 +1,4 @@
-
+import logging
 import hmac
 import os
 from contextlib import asynccontextmanager
@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field, ConfigDict, SecretStr
 from app.orchestration.content_graph import ContentEvaluationGraph
 from app.schemas.content import ContentEvaluationInput
 
+logger = logging.getLogger(__name__)
 
 class EvaluationRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -90,9 +91,12 @@ async def evaluate_content(
     except HTTPException:
         raise
 
-    except Exception as exc:
-        # Log the full exception server-side in production.
+    except Exception:
+        logger.exception(
+            "Agent 1 evaluation failed for content_id=%s",
+            request.payload.content_id,
+        )
         raise HTTPException(
             status_code=500,
             detail="Agent 1 evaluation failed.",
-        ) from exc
+        )

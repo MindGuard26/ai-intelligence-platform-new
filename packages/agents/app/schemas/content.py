@@ -12,6 +12,12 @@ from typing import Any
 
 class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    
+
+class DimensionEligibility(StrictModel):
+    misinformation: bool
+    disturbing_content: bool
+    fear_anxiety: bool
 
 
 class ContentEvaluationInput(StrictModel):
@@ -95,8 +101,12 @@ class ContentEvaluationOutput(StrictModel):
         le=1.0,
     )
     
-    dimension_eligibility: dict[str, bool] = Field(
-        default_factory=dict
+    dimension_eligibility: DimensionEligibility = Field(
+        default_factory=lambda: DimensionEligibility(
+            misinformation=False,
+            disturbing_content=False,
+            fear_anxiety=False,
+        )
     )
 
     evidence: list[EvidenceItem] = Field(default_factory=list)
