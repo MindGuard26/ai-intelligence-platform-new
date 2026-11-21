@@ -1,5 +1,6 @@
 README.md
 pyproject.toml
+app/__init__.py
 app/main.py
 app/api/routes/documents.py
 app/api/routes/retrieval.py
@@ -8,6 +9,7 @@ app/cli/document.py
 app/cli/main.py
 app/cli/upload.py
 app/core/config.py
+app/core/security.py
 app/db/qdrant.py
 app/db/valkey.py
 app/events/models.py
@@ -26,6 +28,7 @@ app/services/chunking/chunker.py
 app/services/documents/base.py
 app/services/documents/factory.py
 app/services/documents/manager.py
+app/services/documents/metadata.py
 app/services/documents/models.py
 app/services/embeddings/base.py
 app/services/embeddings/factory.py

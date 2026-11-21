@@ -1,2 +1,2 @@
 [console_scripts]
-rag = rag:main
+rag = app.cli.main:main

@@ -8,6 +8,7 @@ app/schemas.py
 app/security.py
 app/core/__init__.py
 app/core/config.py
+app/model/user_processing_state.py
 platform_api.egg-info/PKG-INFO
 platform_api.egg-info/SOURCES.txt
 platform_api.egg-info/dependency_links.txt

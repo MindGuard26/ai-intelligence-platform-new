@@ -1,0 +1,1766 @@
+{
+  "benchmark_id": "rag_retrieval_expanded_v1",
+  "status": "provisional_query_set",
+  "notes": [
+    "Structured coverage set, not queries extracted from the raw dataset.",
+    "The supplied source dump did not include the raw dataset, four indexed JSON batches, or their manifest.",
+    "Review query coverage against the actual indexed records before treating results as final.",
+    "fear_profile describes query intent/style, not ground truth for retrieved records.",
+    "Judge relevance against query meaning and record content, not verdict or fear label alone."
+  ],
+  "query_count": 250,
+  "retrieval_top_k": 20,
+  "judgement_depth": 10,
+  "queries": [
+    {
+      "id": "RAG250-001",
+      "topic": "health",
+      "fear_profile": "high_fear",
+      "query_type": "broad_semantic",
+      "query": "alarming fear-inducing misinformation about vaccines and immunization; find matching records"
+    },
+    {
+      "id": "RAG250-002",
+      "topic": "health",
+      "fear_profile": "low_fear",
+      "query_type": "broad_semantic",
+      "query": "misleading but non-alarming claims about disease prevention and treatment; find matching records"
+    },
+    {
+      "id": "RAG250-003",
+      "topic": "health",
+      "fear_profile": "high_fear",
+      "query_type": "broad_semantic",
+      "query": "alarming fear-inducing misinformation about nutrition and dietary advice; find matching records"
+    },
+    {
+      "id": "RAG250-004",
+      "topic": "health",
+      "fear_profile": "low_fear",
+      "query_type": "broad_semantic",
+      "query": "misleading but non-alarming claims about medicines and medical remedies; find matching records"
+    },
+    {
+      "id": "RAG250-005",
+      "topic": "health",
+      "fear_profile": "high_fear",
+      "query_type": "broad_semantic",
+      "query": "alarming fear-inducing misinformation about outbreaks and public health; find matching records"
+    },
+    {
+      "id": "RAG250-006",
+      "topic": "health",
+      "fear_profile": "low_fear",
+      "query_type": "direct_topic",
+      "query": "ordinary factual misinformation concerning vaccines and immunization; retrieve related entries"
+    },
+    {
+      "id": "RAG250-007",
+      "topic": "health",
+      "fear_profile": "high_fear",
+      "query_type": "direct_topic",
+      "query": "panic-driven claims and exaggerated danger concerning disease prevention and treatment; retrieve supporting context"
+    },
+    {
+      "id": "RAG250-008",
+      "topic": "health",
+      "fear_profile": "low_fear",
+      "query_type": "direct_topic",
+      "query": "ordinary factual misinformation concerning nutrition and dietary advice; retrieve related entries"
+    },
+    {
+      "id": "RAG250-009",
+      "topic": "health",
+      "fear_profile": "high_fear",
+      "query_type": "direct_topic",
+      "query": "panic-driven claims and exaggerated danger concerning medicines and medical remedies; retrieve supporting context"
+    },
+    {
+      "id": "RAG250-010",
+      "topic": "health",
+      "fear_profile": "low_fear",
+      "query_type": "direct_topic",
+      "query": "ordinary factual misinformation concerning outbreaks and public health; retrieve related entries"
+    },
+    {
+      "id": "RAG250-011",
+      "topic": "health",
+      "fear_profile": "high_fear",
+      "query_type": "paraphrased",
+      "query": "unsupported catastrophic warnings related to vaccines and immunization; find semantically similar entries"
+    },
+    {
+      "id": "RAG250-012",
+      "topic": "health",
+      "fear_profile": "low_fear",
+      "query_type": "paraphrased",
+      "query": "inaccurate reports and unsupported statements about disease prevention and treatment; search similar records"
+    },
+    {
+      "id": "RAG250-013",
+      "topic": "health",
+      "fear_profile": "high_fear",
+      "query_type": "paraphrased",
+      "query": "unsupported catastrophic warnings related to nutrition and dietary advice; find semantically similar entries"
+    },
+    {
+      "id": "RAG250-014",
+      "topic": "health",
+      "fear_profile": "low_fear",
+      "query_type": "paraphrased",
+      "query": "inaccurate reports and unsupported statements about medicines and medical remedies; search similar records"
+    },
+    {
+      "id": "RAG250-015",
+      "topic": "health",
+      "fear_profile": "high_fear",
+      "query_type": "paraphrased",
+      "query": "unsupported catastrophic warnings related to outbreaks and public health; find semantically similar entries"
+    },
+    {
+      "id": "RAG250-016",
+      "topic": "health",
+      "fear_profile": "low_fear",
+      "query_type": "contextual",
+      "query": "misleading context and omitted details related to vaccines and immunization; retrieve explanatory evidence"
+    },
+    {
+      "id": "RAG250-017",
+      "topic": "health",
+      "fear_profile": "high_fear",
+      "query_type": "contextual",
+      "query": "fearmongering narratives presenting threats about disease prevention and treatment as certain; search related records"
+    },
+    {
+      "id": "RAG250-018",
+      "topic": "health",
+      "fear_profile": "low_fear",
+      "query_type": "contextual",
+      "query": "misleading context and omitted details related to nutrition and dietary advice; retrieve explanatory evidence"
+    },
+    {
+      "id": "RAG250-019",
+      "topic": "health",
+      "fear_profile": "high_fear",
+      "query_type": "contextual",
+      "query": "fearmongering narratives presenting threats about medicines and medical remedies as certain; search related records"
+    },
+    {
+      "id": "RAG250-020",
+      "topic": "health",
+      "fear_profile": "low_fear",
+      "query_type": "contextual",
+      "query": "misleading context and omitted details related to outbreaks and public health; retrieve explanatory evidence"
+    },
+    {
+      "id": "RAG250-021",
+      "topic": "health",
+      "fear_profile": "high_fear",
+      "query_type": "multi_concept",
+      "query": "viral claims designed to create panic about vaccines and immunization; retrieve evidence and source context"
+    },
+    {
+      "id": "RAG250-022",
+      "topic": "health",
+      "fear_profile": "low_fear",
+      "query_type": "multi_concept",
+      "query": "false or unverified information stated without dramatic language about disease prevention and treatment; find related records"
+    },
+    {
+      "id": "RAG250-023",
+      "topic": "health",
+      "fear_profile": "high_fear",
+      "query_type": "multi_concept",
+      "query": "viral claims designed to create panic about nutrition and dietary advice; retrieve evidence and source context"
+    },
+    {
+      "id": "RAG250-024",
+      "topic": "health",
+      "fear_profile": "low_fear",
+      "query_type": "multi_concept",
+      "query": "false or unverified information stated without dramatic language about medicines and medical remedies; find related records"
+    },
+    {
+      "id": "RAG250-025",
+      "topic": "health",
+      "fear_profile": "high_fear",
+      "query_type": "multi_concept",
+      "query": "viral claims designed to create panic about outbreaks and public health; retrieve evidence and source context"
+    },
+    {
+      "id": "RAG250-026",
+      "topic": "politics",
+      "fear_profile": "high_fear",
+      "query_type": "broad_semantic",
+      "query": "alarming fear-inducing misinformation about elections and voting; find matching records"
+    },
+    {
+      "id": "RAG250-027",
+      "topic": "politics",
+      "fear_profile": "low_fear",
+      "query_type": "broad_semantic",
+      "query": "misleading but non-alarming claims about government policies and public services; find matching records"
+    },
+    {
+      "id": "RAG250-028",
+      "topic": "politics",
+      "fear_profile": "high_fear",
+      "query_type": "broad_semantic",
+      "query": "alarming fear-inducing misinformation about political leaders and public statements; find matching records"
+    },
+    {
+      "id": "RAG250-029",
+      "topic": "politics",
+      "fear_profile": "low_fear",
+      "query_type": "broad_semantic",
+      "query": "misleading but non-alarming claims about international conflicts and diplomacy; find matching records"
+    },
+    {
+      "id": "RAG250-030",
+      "topic": "politics",
+      "fear_profile": "high_fear",
+      "query_type": "broad_semantic",
+      "query": "alarming fear-inducing misinformation about political propaganda and manipulated narratives; find matching records"
+    },
+    {
+      "id": "RAG250-031",
+      "topic": "politics",
+      "fear_profile": "low_fear",
+      "query_type": "direct_topic",
+      "query": "ordinary factual misinformation concerning elections and voting; retrieve related entries"
+    },
+    {
+      "id": "RAG250-032",
+      "topic": "politics",
+      "fear_profile": "high_fear",
+      "query_type": "direct_topic",
+      "query": "panic-driven claims and exaggerated danger concerning government policies and public services; retrieve supporting context"
+    },
+    {
+      "id": "RAG250-033",
+      "topic": "politics",
+      "fear_profile": "low_fear",
+      "query_type": "direct_topic",
+      "query": "ordinary factual misinformation concerning political leaders and public statements; retrieve related entries"
+    },
+    {
+      "id": "RAG250-034",
+      "topic": "politics",
+      "fear_profile": "high_fear",
+      "query_type": "direct_topic",
+      "query": "panic-driven claims and exaggerated danger concerning international conflicts and diplomacy; retrieve supporting context"
+    },
+    {
+      "id": "RAG250-035",
+      "topic": "politics",
+      "fear_profile": "low_fear",
+      "query_type": "direct_topic",
+      "query": "ordinary factual misinformation concerning political propaganda and manipulated narratives; retrieve related entries"
+    },
+    {
+      "id": "RAG250-036",
+      "topic": "politics",
+      "fear_profile": "high_fear",
+      "query_type": "paraphrased",
+      "query": "unsupported catastrophic warnings related to elections and voting; find semantically similar entries"
+    },
+    {
+      "id": "RAG250-037",
+      "topic": "politics",
+      "fear_profile": "low_fear",
+      "query_type": "paraphrased",
+      "query": "inaccurate reports and unsupported statements about government policies and public services; search similar records"
+    },
+    {
+      "id": "RAG250-038",
+      "topic": "politics",
+      "fear_profile": "high_fear",
+      "query_type": "paraphrased",
+      "query": "unsupported catastrophic warnings related to political leaders and public statements; find semantically similar entries"
+    },
+    {
+      "id": "RAG250-039",
+      "topic": "politics",
+      "fear_profile": "low_fear",
+      "query_type": "paraphrased",
+      "query": "inaccurate reports and unsupported statements about international conflicts and diplomacy; search similar records"
+    },
+    {
+      "id": "RAG250-040",
+      "topic": "politics",
+      "fear_profile": "high_fear",
+      "query_type": "paraphrased",
+      "query": "unsupported catastrophic warnings related to political propaganda and manipulated narratives; find semantically similar entries"
+    },
+    {
+      "id": "RAG250-041",
+      "topic": "politics",
+      "fear_profile": "low_fear",
+      "query_type": "contextual",
+      "query": "misleading context and omitted details related to elections and voting; retrieve explanatory evidence"
+    },
+    {
+      "id": "RAG250-042",
+      "topic": "politics",
+      "fear_profile": "high_fear",
+      "query_type": "contextual",
+      "query": "fearmongering narratives presenting threats about government policies and public services as certain; search related records"
+    },
+    {
+      "id": "RAG250-043",
+      "topic": "politics",
+      "fear_profile": "low_fear",
+      "query_type": "contextual",
+      "query": "misleading context and omitted details related to political leaders and public statements; retrieve explanatory evidence"
+    },
+    {
+      "id": "RAG250-044",
+      "topic": "politics",
+      "fear_profile": "high_fear",
+      "query_type": "contextual",
+      "query": "fearmongering narratives presenting threats about international conflicts and diplomacy as certain; search related records"
+    },
+    {
+      "id": "RAG250-045",
+      "topic": "politics",
+      "fear_profile": "low_fear",
+      "query_type": "contextual",
+      "query": "misleading context and omitted details related to political propaganda and manipulated narratives; retrieve explanatory evidence"
+    },
+    {
+      "id": "RAG250-046",
+      "topic": "politics",
+      "fear_profile": "high_fear",
+      "query_type": "multi_concept",
+      "query": "viral claims designed to create panic about elections and voting; retrieve evidence and source context"
+    },
+    {
+      "id": "RAG250-047",
+      "topic": "politics",
+      "fear_profile": "low_fear",
+      "query_type": "multi_concept",
+      "query": "false or unverified information stated without dramatic language about government policies and public services; find related records"
+    },
+    {
+      "id": "RAG250-048",
+      "topic": "politics",
+      "fear_profile": "high_fear",
+      "query_type": "multi_concept",
+      "query": "viral claims designed to create panic about political leaders and public statements; retrieve evidence and source context"
+    },
+    {
+      "id": "RAG250-049",
+      "topic": "politics",
+      "fear_profile": "low_fear",
+      "query_type": "multi_concept",
+      "query": "false or unverified information stated without dramatic language about international conflicts and diplomacy; find related records"
+    },
+    {
+      "id": "RAG250-050",
+      "topic": "politics",
+      "fear_profile": "high_fear",
+      "query_type": "multi_concept",
+      "query": "viral claims designed to create panic about political propaganda and manipulated narratives; retrieve evidence and source context"
+    },
+    {
+      "id": "RAG250-051",
+      "topic": "environment",
+      "fear_profile": "high_fear",
+      "query_type": "broad_semantic",
+      "query": "alarming fear-inducing misinformation about climate change and extreme weather; find matching records"
+    },
+    {
+      "id": "RAG250-052",
+      "topic": "environment",
+      "fear_profile": "low_fear",
+      "query_type": "broad_semantic",
+      "query": "misleading but non-alarming claims about pollution and air quality; find matching records"
+    },
+    {
+      "id": "RAG250-053",
+      "topic": "environment",
+      "fear_profile": "high_fear",
+      "query_type": "broad_semantic",
+      "query": "alarming fear-inducing misinformation about wildlife and biodiversity; find matching records"
+    },
+    {
+      "id": "RAG250-054",
+      "topic": "environment",
+      "fear_profile": "low_fear",
+      "query_type": "broad_semantic",
+      "query": "misleading but non-alarming claims about water resources and conservation; find matching records"
+    },
+    {
+      "id": "RAG250-055",
+      "topic": "environment",
+      "fear_profile": "high_fear",
+      "query_type": "broad_semantic",
+      "query": "alarming fear-inducing misinformation about renewable energy and environmental technology; find matching records"
+    },
+    {
+      "id": "RAG250-056",
+      "topic": "environment",
+      "fear_profile": "low_fear",
+      "query_type": "direct_topic",
+      "query": "ordinary factual misinformation concerning climate change and extreme weather; retrieve related entries"
+    },
+    {
+      "id": "RAG250-057",
+      "topic": "environment",
+      "fear_profile": "high_fear",
+      "query_type": "direct_topic",
+      "query": "panic-driven claims and exaggerated danger concerning pollution and air quality; retrieve supporting context"
+    },
+    {
+      "id": "RAG250-058",
+      "topic": "environment",
+      "fear_profile": "low_fear",
+      "query_type": "direct_topic",
+      "query": "ordinary factual misinformation concerning wildlife and biodiversity; retrieve related entries"
+    },
+    {
+      "id": "RAG250-059",
+      "topic": "environment",
+      "fear_profile": "high_fear",
+      "query_type": "direct_topic",
+      "query": "panic-driven claims and exaggerated danger concerning water resources and conservation; retrieve supporting context"
+    },
+    {
+      "id": "RAG250-060",
+      "topic": "environment",
+      "fear_profile": "low_fear",
+      "query_type": "direct_topic",
+      "query": "ordinary factual misinformation concerning renewable energy and environmental technology; retrieve related entries"
+    },
+    {
+      "id": "RAG250-061",
+      "topic": "environment",
+      "fear_profile": "high_fear",
+      "query_type": "paraphrased",
+      "query": "unsupported catastrophic warnings related to climate change and extreme weather; find semantically similar entries"
+    },
+    {
+      "id": "RAG250-062",
+      "topic": "environment",
+      "fear_profile": "low_fear",
+      "query_type": "paraphrased",
+      "query": "inaccurate reports and unsupported statements about pollution and air quality; search similar records"
+    },
+    {
+      "id": "RAG250-063",
+      "topic": "environment",
+      "fear_profile": "high_fear",
+      "query_type": "paraphrased",
+      "query": "unsupported catastrophic warnings related to wildlife and biodiversity; find semantically similar entries"
+    },
+    {
+      "id": "RAG250-064",
+      "topic": "environment",
+      "fear_profile": "low_fear",
+      "query_type": "paraphrased",
+      "query": "inaccurate reports and unsupported statements about water resources and conservation; search similar records"
+    },
+    {
+      "id": "RAG250-065",
+      "topic": "environment",
+      "fear_profile": "high_fear",
+      "query_type": "paraphrased",
+      "query": "unsupported catastrophic warnings related to renewable energy and environmental technology; find semantically similar entries"
+    },
+    {
+      "id": "RAG250-066",
+      "topic": "environment",
+      "fear_profile": "low_fear",
+      "query_type": "contextual",
+      "query": "misleading context and omitted details related to climate change and extreme weather; retrieve explanatory evidence"
+    },
+    {
+      "id": "RAG250-067",
+      "topic": "environment",
+      "fear_profile": "high_fear",
+      "query_type": "contextual",
+      "query": "fearmongering narratives presenting threats about pollution and air quality as certain; search related records"
+    },
+    {
+      "id": "RAG250-068",
+      "topic": "environment",
+      "fear_profile": "low_fear",
+      "query_type": "contextual",
+      "query": "misleading context and omitted details related to wildlife and biodiversity; retrieve explanatory evidence"
+    },
+    {
+      "id": "RAG250-069",
+      "topic": "environment",
+      "fear_profile": "high_fear",
+      "query_type": "contextual",
+      "query": "fearmongering narratives presenting threats about water resources and conservation as certain; search related records"
+    },
+    {
+      "id": "RAG250-070",
+      "topic": "environment",
+      "fear_profile": "low_fear",
+      "query_type": "contextual",
+      "query": "misleading context and omitted details related to renewable energy and environmental technology; retrieve explanatory evidence"
+    },
+    {
+      "id": "RAG250-071",
+      "topic": "environment",
+      "fear_profile": "high_fear",
+      "query_type": "multi_concept",
+      "query": "viral claims designed to create panic about climate change and extreme weather; retrieve evidence and source context"
+    },
+    {
+      "id": "RAG250-072",
+      "topic": "environment",
+      "fear_profile": "low_fear",
+      "query_type": "multi_concept",
+      "query": "false or unverified information stated without dramatic language about pollution and air quality; find related records"
+    },
+    {
+      "id": "RAG250-073",
+      "topic": "environment",
+      "fear_profile": "high_fear",
+      "query_type": "multi_concept",
+      "query": "viral claims designed to create panic about wildlife and biodiversity; retrieve evidence and source context"
+    },
+    {
+      "id": "RAG250-074",
+      "topic": "environment",
+      "fear_profile": "low_fear",
+      "query_type": "multi_concept",
+      "query": "false or unverified information stated without dramatic language about water resources and conservation; find related records"
+    },
+    {
+      "id": "RAG250-075",
+      "topic": "environment",
+      "fear_profile": "high_fear",
+      "query_type": "multi_concept",
+      "query": "viral claims designed to create panic about renewable energy and environmental technology; retrieve evidence and source context"
+    },
+    {
+      "id": "RAG250-076",
+      "topic": "technology",
+      "fear_profile": "high_fear",
+      "query_type": "broad_semantic",
+      "query": "alarming fear-inducing misinformation about artificial intelligence capabilities and risks; find matching records"
+    },
+    {
+      "id": "RAG250-077",
+      "topic": "technology",
+      "fear_profile": "low_fear",
+      "query_type": "broad_semantic",
+      "query": "misleading but non-alarming claims about cybersecurity and data breaches; find matching records"
+    },
+    {
+      "id": "RAG250-078",
+      "topic": "technology",
+      "fear_profile": "high_fear",
+      "query_type": "broad_semantic",
+      "query": "alarming fear-inducing misinformation about social media platforms and algorithms; find matching records"
+    },
+    {
+      "id": "RAG250-079",
+      "topic": "technology",
+      "fear_profile": "low_fear",
+      "query_type": "broad_semantic",
+      "query": "misleading but non-alarming claims about consumer devices and software; find matching records"
+    },
+    {
+      "id": "RAG250-080",
+      "topic": "technology",
+      "fear_profile": "high_fear",
+      "query_type": "broad_semantic",
+      "query": "alarming fear-inducing misinformation about scientific and technological inventions; find matching records"
+    },
+    {
+      "id": "RAG250-081",
+      "topic": "technology",
+      "fear_profile": "low_fear",
+      "query_type": "direct_topic",
+      "query": "ordinary factual misinformation concerning artificial intelligence capabilities and risks; retrieve related entries"
+    },
+    {
+      "id": "RAG250-082",
+      "topic": "technology",
+      "fear_profile": "high_fear",
+      "query_type": "direct_topic",
+      "query": "panic-driven claims and exaggerated danger concerning cybersecurity and data breaches; retrieve supporting context"
+    },
+    {
+      "id": "RAG250-083",
+      "topic": "technology",
+      "fear_profile": "low_fear",
+      "query_type": "direct_topic",
+      "query": "ordinary factual misinformation concerning social media platforms and algorithms; retrieve related entries"
+    },
+    {
+      "id": "RAG250-084",
+      "topic": "technology",
+      "fear_profile": "high_fear",
+      "query_type": "direct_topic",
+      "query": "panic-driven claims and exaggerated danger concerning consumer devices and software; retrieve supporting context"
+    },
+    {
+      "id": "RAG250-085",
+      "topic": "technology",
+      "fear_profile": "low_fear",
+      "query_type": "direct_topic",
+      "query": "ordinary factual misinformation concerning scientific and technological inventions; retrieve related entries"
+    },
+    {
+      "id": "RAG250-086",
+      "topic": "technology",
+      "fear_profile": "high_fear",
+      "query_type": "paraphrased",
+      "query": "unsupported catastrophic warnings related to artificial intelligence capabilities and risks; find semantically similar entries"
+    },
+    {
+      "id": "RAG250-087",
+      "topic": "technology",
+      "fear_profile": "low_fear",
+      "query_type": "paraphrased",
+      "query": "inaccurate reports and unsupported statements about cybersecurity and data breaches; search similar records"
+    },
+    {
+      "id": "RAG250-088",
+      "topic": "technology",
+      "fear_profile": "high_fear",
+      "query_type": "paraphrased",
+      "query": "unsupported catastrophic warnings related to social media platforms and algorithms; find semantically similar entries"
+    },
+    {
+      "id": "RAG250-089",
+      "topic": "technology",
+      "fear_profile": "low_fear",
+      "query_type": "paraphrased",
+      "query": "inaccurate reports and unsupported statements about consumer devices and software; search similar records"
+    },
+    {
+      "id": "RAG250-090",
+      "topic": "technology",
+      "fear_profile": "high_fear",
+      "query_type": "paraphrased",
+      "query": "unsupported catastrophic warnings related to scientific and technological inventions; find semantically similar entries"
+    },
+    {
+      "id": "RAG250-091",
+      "topic": "technology",
+      "fear_profile": "low_fear",
+      "query_type": "contextual",
+      "query": "misleading context and omitted details related to artificial intelligence capabilities and risks; retrieve explanatory evidence"
+    },
+    {
+      "id": "RAG250-092",
+      "topic": "technology",
+      "fear_profile": "high_fear",
+      "query_type": "contextual",
+      "query": "fearmongering narratives presenting threats about cybersecurity and data breaches as certain; search related records"
+    },
+    {
+      "id": "RAG250-093",
+      "topic": "technology",
+      "fear_profile": "low_fear",
+      "query_type": "contextual",
+      "query": "misleading context and omitted details related to social media platforms and algorithms; retrieve explanatory evidence"
+    },
+    {
+      "id": "RAG250-094",
+      "topic": "technology",
+      "fear_profile": "high_fear",
+      "query_type": "contextual",
+      "query": "fearmongering narratives presenting threats about consumer devices and software as certain; search related records"
+    },
+    {
+      "id": "RAG250-095",
+      "topic": "technology",
+      "fear_profile": "low_fear",
+      "query_type": "contextual",
+      "query": "misleading context and omitted details related to scientific and technological inventions; retrieve explanatory evidence"
+    },
+    {
+      "id": "RAG250-096",
+      "topic": "technology",
+      "fear_profile": "high_fear",
+      "query_type": "multi_concept",
+      "query": "viral claims designed to create panic about artificial intelligence capabilities and risks; retrieve evidence and source context"
+    },
+    {
+      "id": "RAG250-097",
+      "topic": "technology",
+      "fear_profile": "low_fear",
+      "query_type": "multi_concept",
+      "query": "false or unverified information stated without dramatic language about cybersecurity and data breaches; find related records"
+    },
+    {
+      "id": "RAG250-098",
+      "topic": "technology",
+      "fear_profile": "high_fear",
+      "query_type": "multi_concept",
+      "query": "viral claims designed to create panic about social media platforms and algorithms; retrieve evidence and source context"
+    },
+    {
+      "id": "RAG250-099",
+      "topic": "technology",
+      "fear_profile": "low_fear",
+      "query_type": "multi_concept",
+      "query": "false or unverified information stated without dramatic language about consumer devices and software; find related records"
+    },
+    {
+      "id": "RAG250-100",
+      "topic": "technology",
+      "fear_profile": "high_fear",
+      "query_type": "multi_concept",
+      "query": "viral claims designed to create panic about scientific and technological inventions; retrieve evidence and source context"
+    },
+    {
+      "id": "RAG250-101",
+      "topic": "finance",
+      "fear_profile": "high_fear",
+      "query_type": "broad_semantic",
+      "query": "alarming fear-inducing misinformation about banking and digital payments; find matching records"
+    },
+    {
+      "id": "RAG250-102",
+      "topic": "finance",
+      "fear_profile": "low_fear",
+      "query_type": "broad_semantic",
+      "query": "misleading but non-alarming claims about investment and stock markets; find matching records"
+    },
+    {
+      "id": "RAG250-103",
+      "topic": "finance",
+      "fear_profile": "high_fear",
+      "query_type": "broad_semantic",
+      "query": "alarming fear-inducing misinformation about cryptocurrency and digital assets; find matching records"
+    },
+    {
+      "id": "RAG250-104",
+      "topic": "finance",
+      "fear_profile": "low_fear",
+      "query_type": "broad_semantic",
+      "query": "misleading but non-alarming claims about employment and economic conditions; find matching records"
+    },
+    {
+      "id": "RAG250-105",
+      "topic": "finance",
+      "fear_profile": "high_fear",
+      "query_type": "broad_semantic",
+      "query": "alarming fear-inducing misinformation about taxes and government financial schemes; find matching records"
+    },
+    {
+      "id": "RAG250-106",
+      "topic": "finance",
+      "fear_profile": "low_fear",
+      "query_type": "direct_topic",
+      "query": "ordinary factual misinformation concerning banking and digital payments; retrieve related entries"
+    },
+    {
+      "id": "RAG250-107",
+      "topic": "finance",
+      "fear_profile": "high_fear",
+      "query_type": "direct_topic",
+      "query": "panic-driven claims and exaggerated danger concerning investment and stock markets; retrieve supporting context"
+    },
+    {
+      "id": "RAG250-108",
+      "topic": "finance",
+      "fear_profile": "low_fear",
+      "query_type": "direct_topic",
+      "query": "ordinary factual misinformation concerning cryptocurrency and digital assets; retrieve related entries"
+    },
+    {
+      "id": "RAG250-109",
+      "topic": "finance",
+      "fear_profile": "high_fear",
+      "query_type": "direct_topic",
+      "query": "panic-driven claims and exaggerated danger concerning employment and economic conditions; retrieve supporting context"
+    },
+    {
+      "id": "RAG250-110",
+      "topic": "finance",
+      "fear_profile": "low_fear",
+      "query_type": "direct_topic",
+      "query": "ordinary factual misinformation concerning taxes and government financial schemes; retrieve related entries"
+    },
+    {
+      "id": "RAG250-111",
+      "topic": "finance",
+      "fear_profile": "high_fear",
+      "query_type": "paraphrased",
+      "query": "unsupported catastrophic warnings related to banking and digital payments; find semantically similar entries"
+    },
+    {
+      "id": "RAG250-112",
+      "topic": "finance",
+      "fear_profile": "low_fear",
+      "query_type": "paraphrased",
+      "query": "inaccurate reports and unsupported statements about investment and stock markets; search similar records"
+    },
+    {
+      "id": "RAG250-113",
+      "topic": "finance",
+      "fear_profile": "high_fear",
+      "query_type": "paraphrased",
+      "query": "unsupported catastrophic warnings related to cryptocurrency and digital assets; find semantically similar entries"
+    },
+    {
+      "id": "RAG250-114",
+      "topic": "finance",
+      "fear_profile": "low_fear",
+      "query_type": "paraphrased",
+      "query": "inaccurate reports and unsupported statements about employment and economic conditions; search similar records"
+    },
+    {
+      "id": "RAG250-115",
+      "topic": "finance",
+      "fear_profile": "high_fear",
+      "query_type": "paraphrased",
+      "query": "unsupported catastrophic warnings related to taxes and government financial schemes; find semantically similar entries"
+    },
+    {
+      "id": "RAG250-116",
+      "topic": "finance",
+      "fear_profile": "low_fear",
+      "query_type": "contextual",
+      "query": "misleading context and omitted details related to banking and digital payments; retrieve explanatory evidence"
+    },
+    {
+      "id": "RAG250-117",
+      "topic": "finance",
+      "fear_profile": "high_fear",
+      "query_type": "contextual",
+      "query": "fearmongering narratives presenting threats about investment and stock markets as certain; search related records"
+    },
+    {
+      "id": "RAG250-118",
+      "topic": "finance",
+      "fear_profile": "low_fear",
+      "query_type": "contextual",
+      "query": "misleading context and omitted details related to cryptocurrency and digital assets; retrieve explanatory evidence"
+    },
+    {
+      "id": "RAG250-119",
+      "topic": "finance",
+      "fear_profile": "high_fear",
+      "query_type": "contextual",
+      "query": "fearmongering narratives presenting threats about employment and economic conditions as certain; search related records"
+    },
+    {
+      "id": "RAG250-120",
+      "topic": "finance",
+      "fear_profile": "low_fear",
+      "query_type": "contextual",
+      "query": "misleading context and omitted details related to taxes and government financial schemes; retrieve explanatory evidence"
+    },
+    {
+      "id": "RAG250-121",
+      "topic": "finance",
+      "fear_profile": "high_fear",
+      "query_type": "multi_concept",
+      "query": "viral claims designed to create panic about banking and digital payments; retrieve evidence and source context"
+    },
+    {
+      "id": "RAG250-122",
+      "topic": "finance",
+      "fear_profile": "low_fear",
+      "query_type": "multi_concept",
+      "query": "false or unverified information stated without dramatic language about investment and stock markets; find related records"
+    },
+    {
+      "id": "RAG250-123",
+      "topic": "finance",
+      "fear_profile": "high_fear",
+      "query_type": "multi_concept",
+      "query": "viral claims designed to create panic about cryptocurrency and digital assets; retrieve evidence and source context"
+    },
+    {
+      "id": "RAG250-124",
+      "topic": "finance",
+      "fear_profile": "low_fear",
+      "query_type": "multi_concept",
+      "query": "false or unverified information stated without dramatic language about employment and economic conditions; find related records"
+    },
+    {
+      "id": "RAG250-125",
+      "topic": "finance",
+      "fear_profile": "high_fear",
+      "query_type": "multi_concept",
+      "query": "viral claims designed to create panic about taxes and government financial schemes; retrieve evidence and source context"
+    },
+    {
+      "id": "RAG250-126",
+      "topic": "public_safety",
+      "fear_profile": "high_fear",
+      "query_type": "broad_semantic",
+      "query": "alarming fear-inducing misinformation about emergency alerts and public warnings; find matching records"
+    },
+    {
+      "id": "RAG250-127",
+      "topic": "public_safety",
+      "fear_profile": "low_fear",
+      "query_type": "broad_semantic",
+      "query": "misleading but non-alarming claims about crime and personal security; find matching records"
+    },
+    {
+      "id": "RAG250-128",
+      "topic": "public_safety",
+      "fear_profile": "high_fear",
+      "query_type": "broad_semantic",
+      "query": "alarming fear-inducing misinformation about transport and road safety; find matching records"
+    },
+    {
+      "id": "RAG250-129",
+      "topic": "public_safety",
+      "fear_profile": "low_fear",
+      "query_type": "broad_semantic",
+      "query": "misleading but non-alarming claims about food safety and contamination; find matching records"
+    },
+    {
+      "id": "RAG250-130",
+      "topic": "public_safety",
+      "fear_profile": "high_fear",
+      "query_type": "broad_semantic",
+      "query": "alarming fear-inducing misinformation about community health and safety incidents; find matching records"
+    },
+    {
+      "id": "RAG250-131",
+      "topic": "public_safety",
+      "fear_profile": "low_fear",
+      "query_type": "direct_topic",
+      "query": "ordinary factual misinformation concerning emergency alerts and public warnings; retrieve related entries"
+    },
+    {
+      "id": "RAG250-132",
+      "topic": "public_safety",
+      "fear_profile": "high_fear",
+      "query_type": "direct_topic",
+      "query": "panic-driven claims and exaggerated danger concerning crime and personal security; retrieve supporting context"
+    },
+    {
+      "id": "RAG250-133",
+      "topic": "public_safety",
+      "fear_profile": "low_fear",
+      "query_type": "direct_topic",
+      "query": "ordinary factual misinformation concerning transport and road safety; retrieve related entries"
+    },
+    {
+      "id": "RAG250-134",
+      "topic": "public_safety",
+      "fear_profile": "high_fear",
+      "query_type": "direct_topic",
+      "query": "panic-driven claims and exaggerated danger concerning food safety and contamination; retrieve supporting context"
+    },
+    {
+      "id": "RAG250-135",
+      "topic": "public_safety",
+      "fear_profile": "low_fear",
+      "query_type": "direct_topic",
+      "query": "ordinary factual misinformation concerning community health and safety incidents; retrieve related entries"
+    },
+    {
+      "id": "RAG250-136",
+      "topic": "public_safety",
+      "fear_profile": "high_fear",
+      "query_type": "paraphrased",
+      "query": "unsupported catastrophic warnings related to emergency alerts and public warnings; find semantically similar entries"
+    },
+    {
+      "id": "RAG250-137",
+      "topic": "public_safety",
+      "fear_profile": "low_fear",
+      "query_type": "paraphrased",
+      "query": "inaccurate reports and unsupported statements about crime and personal security; search similar records"
+    },
+    {
+      "id": "RAG250-138",
+      "topic": "public_safety",
+      "fear_profile": "high_fear",
+      "query_type": "paraphrased",
+      "query": "unsupported catastrophic warnings related to transport and road safety; find semantically similar entries"
+    },
+    {
+      "id": "RAG250-139",
+      "topic": "public_safety",
+      "fear_profile": "low_fear",
+      "query_type": "paraphrased",
+      "query": "inaccurate reports and unsupported statements about food safety and contamination; search similar records"
+    },
+    {
+      "id": "RAG250-140",
+      "topic": "public_safety",
+      "fear_profile": "high_fear",
+      "query_type": "paraphrased",
+      "query": "unsupported catastrophic warnings related to community health and safety incidents; find semantically similar entries"
+    },
+    {
+      "id": "RAG250-141",
+      "topic": "public_safety",
+      "fear_profile": "low_fear",
+      "query_type": "contextual",
+      "query": "misleading context and omitted details related to emergency alerts and public warnings; retrieve explanatory evidence"
+    },
+    {
+      "id": "RAG250-142",
+      "topic": "public_safety",
+      "fear_profile": "high_fear",
+      "query_type": "contextual",
+      "query": "fearmongering narratives presenting threats about crime and personal security as certain; search related records"
+    },
+    {
+      "id": "RAG250-143",
+      "topic": "public_safety",
+      "fear_profile": "low_fear",
+      "query_type": "contextual",
+      "query": "misleading context and omitted details related to transport and road safety; retrieve explanatory evidence"
+    },
+    {
+      "id": "RAG250-144",
+      "topic": "public_safety",
+      "fear_profile": "high_fear",
+      "query_type": "contextual",
+      "query": "fearmongering narratives presenting threats about food safety and contamination as certain; search related records"
+    },
+    {
+      "id": "RAG250-145",
+      "topic": "public_safety",
+      "fear_profile": "low_fear",
+      "query_type": "contextual",
+      "query": "misleading context and omitted details related to community health and safety incidents; retrieve explanatory evidence"
+    },
+    {
+      "id": "RAG250-146",
+      "topic": "public_safety",
+      "fear_profile": "high_fear",
+      "query_type": "multi_concept",
+      "query": "viral claims designed to create panic about emergency alerts and public warnings; retrieve evidence and source context"
+    },
+    {
+      "id": "RAG250-147",
+      "topic": "public_safety",
+      "fear_profile": "low_fear",
+      "query_type": "multi_concept",
+      "query": "false or unverified information stated without dramatic language about crime and personal security; find related records"
+    },
+    {
+      "id": "RAG250-148",
+      "topic": "public_safety",
+      "fear_profile": "high_fear",
+      "query_type": "multi_concept",
+      "query": "viral claims designed to create panic about transport and road safety; retrieve evidence and source context"
+    },
+    {
+      "id": "RAG250-149",
+      "topic": "public_safety",
+      "fear_profile": "low_fear",
+      "query_type": "multi_concept",
+      "query": "false or unverified information stated without dramatic language about food safety and contamination; find related records"
+    },
+    {
+      "id": "RAG250-150",
+      "topic": "public_safety",
+      "fear_profile": "low_fear",
+      "query_type": "multi_concept",
+      "query": "false or unverified information stated without dramatic language about community health and safety incidents; find related records"
+    },
+    {
+      "id": "RAG250-151",
+      "topic": "science",
+      "fear_profile": "high_fear",
+      "query_type": "broad_semantic",
+      "query": "alarming fear-inducing misinformation about space and astronomy; find matching records"
+    },
+    {
+      "id": "RAG250-152",
+      "topic": "science",
+      "fear_profile": "low_fear",
+      "query_type": "broad_semantic",
+      "query": "misleading but non-alarming claims about scientific studies and research findings; find matching records"
+    },
+    {
+      "id": "RAG250-153",
+      "topic": "science",
+      "fear_profile": "high_fear",
+      "query_type": "broad_semantic",
+      "query": "alarming fear-inducing misinformation about energy and physics; find matching records"
+    },
+    {
+      "id": "RAG250-154",
+      "topic": "science",
+      "fear_profile": "low_fear",
+      "query_type": "broad_semantic",
+      "query": "misleading but non-alarming claims about genetics and biotechnology; find matching records"
+    },
+    {
+      "id": "RAG250-155",
+      "topic": "science",
+      "fear_profile": "high_fear",
+      "query_type": "broad_semantic",
+      "query": "alarming fear-inducing misinformation about natural phenomena and discoveries; find matching records"
+    },
+    {
+      "id": "RAG250-156",
+      "topic": "science",
+      "fear_profile": "low_fear",
+      "query_type": "direct_topic",
+      "query": "ordinary factual misinformation concerning space and astronomy; retrieve related entries"
+    },
+    {
+      "id": "RAG250-157",
+      "topic": "science",
+      "fear_profile": "high_fear",
+      "query_type": "direct_topic",
+      "query": "panic-driven claims and exaggerated danger concerning scientific studies and research findings; retrieve supporting context"
+    },
+    {
+      "id": "RAG250-158",
+      "topic": "science",
+      "fear_profile": "low_fear",
+      "query_type": "direct_topic",
+      "query": "ordinary factual misinformation concerning energy and physics; retrieve related entries"
+    },
+    {
+      "id": "RAG250-159",
+      "topic": "science",
+      "fear_profile": "high_fear",
+      "query_type": "direct_topic",
+      "query": "panic-driven claims and exaggerated danger concerning genetics and biotechnology; retrieve supporting context"
+    },
+    {
+      "id": "RAG250-160",
+      "topic": "science",
+      "fear_profile": "low_fear",
+      "query_type": "direct_topic",
+      "query": "ordinary factual misinformation concerning natural phenomena and discoveries; retrieve related entries"
+    },
+    {
+      "id": "RAG250-161",
+      "topic": "science",
+      "fear_profile": "high_fear",
+      "query_type": "paraphrased",
+      "query": "unsupported catastrophic warnings related to space and astronomy; find semantically similar entries"
+    },
+    {
+      "id": "RAG250-162",
+      "topic": "science",
+      "fear_profile": "low_fear",
+      "query_type": "paraphrased",
+      "query": "inaccurate reports and unsupported statements about scientific studies and research findings; search similar records"
+    },
+    {
+      "id": "RAG250-163",
+      "topic": "science",
+      "fear_profile": "high_fear",
+      "query_type": "paraphrased",
+      "query": "unsupported catastrophic warnings related to energy and physics; find semantically similar entries"
+    },
+    {
+      "id": "RAG250-164",
+      "topic": "science",
+      "fear_profile": "low_fear",
+      "query_type": "paraphrased",
+      "query": "inaccurate reports and unsupported statements about genetics and biotechnology; search similar records"
+    },
+    {
+      "id": "RAG250-165",
+      "topic": "science",
+      "fear_profile": "high_fear",
+      "query_type": "paraphrased",
+      "query": "unsupported catastrophic warnings related to natural phenomena and discoveries; find semantically similar entries"
+    },
+    {
+      "id": "RAG250-166",
+      "topic": "science",
+      "fear_profile": "low_fear",
+      "query_type": "contextual",
+      "query": "misleading context and omitted details related to space and astronomy; retrieve explanatory evidence"
+    },
+    {
+      "id": "RAG250-167",
+      "topic": "science",
+      "fear_profile": "high_fear",
+      "query_type": "contextual",
+      "query": "fearmongering narratives presenting threats about scientific studies and research findings as certain; search related records"
+    },
+    {
+      "id": "RAG250-168",
+      "topic": "science",
+      "fear_profile": "low_fear",
+      "query_type": "contextual",
+      "query": "misleading context and omitted details related to energy and physics; retrieve explanatory evidence"
+    },
+    {
+      "id": "RAG250-169",
+      "topic": "science",
+      "fear_profile": "high_fear",
+      "query_type": "contextual",
+      "query": "fearmongering narratives presenting threats about genetics and biotechnology as certain; search related records"
+    },
+    {
+      "id": "RAG250-170",
+      "topic": "science",
+      "fear_profile": "low_fear",
+      "query_type": "contextual",
+      "query": "misleading context and omitted details related to natural phenomena and discoveries; retrieve explanatory evidence"
+    },
+    {
+      "id": "RAG250-171",
+      "topic": "science",
+      "fear_profile": "high_fear",
+      "query_type": "multi_concept",
+      "query": "viral claims designed to create panic about space and astronomy; retrieve evidence and source context"
+    },
+    {
+      "id": "RAG250-172",
+      "topic": "science",
+      "fear_profile": "low_fear",
+      "query_type": "multi_concept",
+      "query": "false or unverified information stated without dramatic language about scientific studies and research findings; find related records"
+    },
+    {
+      "id": "RAG250-173",
+      "topic": "science",
+      "fear_profile": "high_fear",
+      "query_type": "multi_concept",
+      "query": "viral claims designed to create panic about energy and physics; retrieve evidence and source context"
+    },
+    {
+      "id": "RAG250-174",
+      "topic": "science",
+      "fear_profile": "low_fear",
+      "query_type": "multi_concept",
+      "query": "false or unverified information stated without dramatic language about genetics and biotechnology; find related records"
+    },
+    {
+      "id": "RAG250-175",
+      "topic": "science",
+      "fear_profile": "low_fear",
+      "query_type": "multi_concept",
+      "query": "false or unverified information stated without dramatic language about natural phenomena and discoveries; find related records"
+    },
+    {
+      "id": "RAG250-176",
+      "topic": "social_media",
+      "fear_profile": "high_fear",
+      "query_type": "broad_semantic",
+      "query": "alarming fear-inducing misinformation about viral posts and online rumours; find matching records"
+    },
+    {
+      "id": "RAG250-177",
+      "topic": "social_media",
+      "fear_profile": "low_fear",
+      "query_type": "broad_semantic",
+      "query": "misleading but non-alarming claims about manipulated images and videos; find matching records"
+    },
+    {
+      "id": "RAG250-178",
+      "topic": "social_media",
+      "fear_profile": "high_fear",
+      "query_type": "broad_semantic",
+      "query": "alarming fear-inducing misinformation about influencers and online personalities; find matching records"
+    },
+    {
+      "id": "RAG250-179",
+      "topic": "social_media",
+      "fear_profile": "low_fear",
+      "query_type": "broad_semantic",
+      "query": "misleading but non-alarming claims about platform policies and content moderation; find matching records"
+    },
+    {
+      "id": "RAG250-180",
+      "topic": "social_media",
+      "fear_profile": "high_fear",
+      "query_type": "broad_semantic",
+      "query": "alarming fear-inducing misinformation about coordinated campaigns and information spread; find matching records"
+    },
+    {
+      "id": "RAG250-181",
+      "topic": "social_media",
+      "fear_profile": "low_fear",
+      "query_type": "direct_topic",
+      "query": "ordinary factual misinformation concerning viral posts and online rumours; retrieve related entries"
+    },
+    {
+      "id": "RAG250-182",
+      "topic": "social_media",
+      "fear_profile": "high_fear",
+      "query_type": "direct_topic",
+      "query": "panic-driven claims and exaggerated danger concerning manipulated images and videos; retrieve supporting context"
+    },
+    {
+      "id": "RAG250-183",
+      "topic": "social_media",
+      "fear_profile": "low_fear",
+      "query_type": "direct_topic",
+      "query": "ordinary factual misinformation concerning influencers and online personalities; retrieve related entries"
+    },
+    {
+      "id": "RAG250-184",
+      "topic": "social_media",
+      "fear_profile": "high_fear",
+      "query_type": "direct_topic",
+      "query": "panic-driven claims and exaggerated danger concerning platform policies and content moderation; retrieve supporting context"
+    },
+    {
+      "id": "RAG250-185",
+      "topic": "social_media",
+      "fear_profile": "low_fear",
+      "query_type": "direct_topic",
+      "query": "ordinary factual misinformation concerning coordinated campaigns and information spread; retrieve related entries"
+    },
+    {
+      "id": "RAG250-186",
+      "topic": "social_media",
+      "fear_profile": "high_fear",
+      "query_type": "paraphrased",
+      "query": "unsupported catastrophic warnings related to viral posts and online rumours; find semantically similar entries"
+    },
+    {
+      "id": "RAG250-187",
+      "topic": "social_media",
+      "fear_profile": "low_fear",
+      "query_type": "paraphrased",
+      "query": "inaccurate reports and unsupported statements about manipulated images and videos; search similar records"
+    },
+    {
+      "id": "RAG250-188",
+      "topic": "social_media",
+      "fear_profile": "high_fear",
+      "query_type": "paraphrased",
+      "query": "unsupported catastrophic warnings related to influencers and online personalities; find semantically similar entries"
+    },
+    {
+      "id": "RAG250-189",
+      "topic": "social_media",
+      "fear_profile": "low_fear",
+      "query_type": "paraphrased",
+      "query": "inaccurate reports and unsupported statements about platform policies and content moderation; search similar records"
+    },
+    {
+      "id": "RAG250-190",
+      "topic": "social_media",
+      "fear_profile": "high_fear",
+      "query_type": "paraphrased",
+      "query": "unsupported catastrophic warnings related to coordinated campaigns and information spread; find semantically similar entries"
+    },
+    {
+      "id": "RAG250-191",
+      "topic": "social_media",
+      "fear_profile": "low_fear",
+      "query_type": "contextual",
+      "query": "misleading context and omitted details related to viral posts and online rumours; retrieve explanatory evidence"
+    },
+    {
+      "id": "RAG250-192",
+      "topic": "social_media",
+      "fear_profile": "high_fear",
+      "query_type": "contextual",
+      "query": "fearmongering narratives presenting threats about manipulated images and videos as certain; search related records"
+    },
+    {
+      "id": "RAG250-193",
+      "topic": "social_media",
+      "fear_profile": "low_fear",
+      "query_type": "contextual",
+      "query": "misleading context and omitted details related to influencers and online personalities; retrieve explanatory evidence"
+    },
+    {
+      "id": "RAG250-194",
+      "topic": "social_media",
+      "fear_profile": "high_fear",
+      "query_type": "contextual",
+      "query": "fearmongering narratives presenting threats about platform policies and content moderation as certain; search related records"
+    },
+    {
+      "id": "RAG250-195",
+      "topic": "social_media",
+      "fear_profile": "low_fear",
+      "query_type": "contextual",
+      "query": "misleading context and omitted details related to coordinated campaigns and information spread; retrieve explanatory evidence"
+    },
+    {
+      "id": "RAG250-196",
+      "topic": "social_media",
+      "fear_profile": "high_fear",
+      "query_type": "multi_concept",
+      "query": "viral claims designed to create panic about viral posts and online rumours; retrieve evidence and source context"
+    },
+    {
+      "id": "RAG250-197",
+      "topic": "social_media",
+      "fear_profile": "low_fear",
+      "query_type": "multi_concept",
+      "query": "false or unverified information stated without dramatic language about manipulated images and videos; find related records"
+    },
+    {
+      "id": "RAG250-198",
+      "topic": "social_media",
+      "fear_profile": "high_fear",
+      "query_type": "multi_concept",
+      "query": "viral claims designed to create panic about influencers and online personalities; retrieve evidence and source context"
+    },
+    {
+      "id": "RAG250-199",
+      "topic": "social_media",
+      "fear_profile": "low_fear",
+      "query_type": "multi_concept",
+      "query": "false or unverified information stated without dramatic language about platform policies and content moderation; find related records"
+    },
+    {
+      "id": "RAG250-200",
+      "topic": "social_media",
+      "fear_profile": "low_fear",
+      "query_type": "multi_concept",
+      "query": "false or unverified information stated without dramatic language about coordinated campaigns and information spread; find related records"
+    },
+    {
+      "id": "RAG250-201",
+      "topic": "education",
+      "fear_profile": "high_fear",
+      "query_type": "broad_semantic",
+      "query": "alarming fear-inducing misinformation about schools and education policies; find matching records"
+    },
+    {
+      "id": "RAG250-202",
+      "topic": "education",
+      "fear_profile": "low_fear",
+      "query_type": "broad_semantic",
+      "query": "misleading but non-alarming claims about universities and admissions; find matching records"
+    },
+    {
+      "id": "RAG250-203",
+      "topic": "education",
+      "fear_profile": "high_fear",
+      "query_type": "broad_semantic",
+      "query": "alarming fear-inducing misinformation about examinations and academic results; find matching records"
+    },
+    {
+      "id": "RAG250-204",
+      "topic": "education",
+      "fear_profile": "low_fear",
+      "query_type": "broad_semantic",
+      "query": "misleading but non-alarming claims about scholarships and student schemes; find matching records"
+    },
+    {
+      "id": "RAG250-205",
+      "topic": "education",
+      "fear_profile": "high_fear",
+      "query_type": "broad_semantic",
+      "query": "alarming fear-inducing misinformation about online learning and educational technology; find matching records"
+    },
+    {
+      "id": "RAG250-206",
+      "topic": "education",
+      "fear_profile": "low_fear",
+      "query_type": "direct_topic",
+      "query": "ordinary factual misinformation concerning schools and education policies; retrieve related entries"
+    },
+    {
+      "id": "RAG250-207",
+      "topic": "education",
+      "fear_profile": "high_fear",
+      "query_type": "direct_topic",
+      "query": "panic-driven claims and exaggerated danger concerning universities and admissions; retrieve supporting context"
+    },
+    {
+      "id": "RAG250-208",
+      "topic": "education",
+      "fear_profile": "low_fear",
+      "query_type": "direct_topic",
+      "query": "ordinary factual misinformation concerning examinations and academic results; retrieve related entries"
+    },
+    {
+      "id": "RAG250-209",
+      "topic": "education",
+      "fear_profile": "high_fear",
+      "query_type": "direct_topic",
+      "query": "panic-driven claims and exaggerated danger concerning scholarships and student schemes; retrieve supporting context"
+    },
+    {
+      "id": "RAG250-210",
+      "topic": "education",
+      "fear_profile": "low_fear",
+      "query_type": "direct_topic",
+      "query": "ordinary factual misinformation concerning online learning and educational technology; retrieve related entries"
+    },
+    {
+      "id": "RAG250-211",
+      "topic": "education",
+      "fear_profile": "high_fear",
+      "query_type": "paraphrased",
+      "query": "unsupported catastrophic warnings related to schools and education policies; find semantically similar entries"
+    },
+    {
+      "id": "RAG250-212",
+      "topic": "education",
+      "fear_profile": "low_fear",
+      "query_type": "paraphrased",
+      "query": "inaccurate reports and unsupported statements about universities and admissions; search similar records"
+    },
+    {
+      "id": "RAG250-213",
+      "topic": "education",
+      "fear_profile": "high_fear",
+      "query_type": "paraphrased",
+      "query": "unsupported catastrophic warnings related to examinations and academic results; find semantically similar entries"
+    },
+    {
+      "id": "RAG250-214",
+      "topic": "education",
+      "fear_profile": "low_fear",
+      "query_type": "paraphrased",
+      "query": "inaccurate reports and unsupported statements about scholarships and student schemes; search similar records"
+    },
+    {
+      "id": "RAG250-215",
+      "topic": "education",
+      "fear_profile": "high_fear",
+      "query_type": "paraphrased",
+      "query": "unsupported catastrophic warnings related to online learning and educational technology; find semantically similar entries"
+    },
+    {
+      "id": "RAG250-216",
+      "topic": "education",
+      "fear_profile": "low_fear",
+      "query_type": "contextual",
+      "query": "misleading context and omitted details related to schools and education policies; retrieve explanatory evidence"
+    },
+    {
+      "id": "RAG250-217",
+      "topic": "education",
+      "fear_profile": "high_fear",
+      "query_type": "contextual",
+      "query": "fearmongering narratives presenting threats about universities and admissions as certain; search related records"
+    },
+    {
+      "id": "RAG250-218",
+      "topic": "education",
+      "fear_profile": "low_fear",
+      "query_type": "contextual",
+      "query": "misleading context and omitted details related to examinations and academic results; retrieve explanatory evidence"
+    },
+    {
+      "id": "RAG250-219",
+      "topic": "education",
+      "fear_profile": "high_fear",
+      "query_type": "contextual",
+      "query": "fearmongering narratives presenting threats about scholarships and student schemes as certain; search related records"
+    },
+    {
+      "id": "RAG250-220",
+      "topic": "education",
+      "fear_profile": "low_fear",
+      "query_type": "contextual",
+      "query": "misleading context and omitted details related to online learning and educational technology; retrieve explanatory evidence"
+    },
+    {
+      "id": "RAG250-221",
+      "topic": "education",
+      "fear_profile": "high_fear",
+      "query_type": "multi_concept",
+      "query": "viral claims designed to create panic about schools and education policies; retrieve evidence and source context"
+    },
+    {
+      "id": "RAG250-222",
+      "topic": "education",
+      "fear_profile": "low_fear",
+      "query_type": "multi_concept",
+      "query": "false or unverified information stated without dramatic language about universities and admissions; find related records"
+    },
+    {
+      "id": "RAG250-223",
+      "topic": "education",
+      "fear_profile": "high_fear",
+      "query_type": "multi_concept",
+      "query": "viral claims designed to create panic about examinations and academic results; retrieve evidence and source context"
+    },
+    {
+      "id": "RAG250-224",
+      "topic": "education",
+      "fear_profile": "low_fear",
+      "query_type": "multi_concept",
+      "query": "false or unverified information stated without dramatic language about scholarships and student schemes; find related records"
+    },
+    {
+      "id": "RAG250-225",
+      "topic": "education",
+      "fear_profile": "low_fear",
+      "query_type": "multi_concept",
+      "query": "false or unverified information stated without dramatic language about online learning and educational technology; find related records"
+    },
+    {
+      "id": "RAG250-226",
+      "topic": "disasters",
+      "fear_profile": "high_fear",
+      "query_type": "broad_semantic",
+      "query": "alarming fear-inducing misinformation about earthquakes and geological events; find matching records"
+    },
+    {
+      "id": "RAG250-227",
+      "topic": "disasters",
+      "fear_profile": "low_fear",
+      "query_type": "broad_semantic",
+      "query": "misleading but non-alarming claims about floods and severe rainfall; find matching records"
+    },
+    {
+      "id": "RAG250-228",
+      "topic": "disasters",
+      "fear_profile": "high_fear",
+      "query_type": "broad_semantic",
+      "query": "alarming fear-inducing misinformation about storms and cyclones; find matching records"
+    },
+    {
+      "id": "RAG250-229",
+      "topic": "disasters",
+      "fear_profile": "low_fear",
+      "query_type": "broad_semantic",
+      "query": "misleading but non-alarming claims about fires and industrial accidents; find matching records"
+    },
+    {
+      "id": "RAG250-230",
+      "topic": "disasters",
+      "fear_profile": "high_fear",
+      "query_type": "broad_semantic",
+      "query": "alarming fear-inducing misinformation about droughts and water shortages; find matching records"
+    },
+    {
+      "id": "RAG250-231",
+      "topic": "disasters",
+      "fear_profile": "low_fear",
+      "query_type": "direct_topic",
+      "query": "ordinary factual misinformation concerning earthquakes and geological events; retrieve related entries"
+    },
+    {
+      "id": "RAG250-232",
+      "topic": "disasters",
+      "fear_profile": "high_fear",
+      "query_type": "direct_topic",
+      "query": "panic-driven claims and exaggerated danger concerning floods and severe rainfall; retrieve supporting context"
+    },
+    {
+      "id": "RAG250-233",
+      "topic": "disasters",
+      "fear_profile": "low_fear",
+      "query_type": "direct_topic",
+      "query": "ordinary factual misinformation concerning storms and cyclones; retrieve related entries"
+    },
+    {
+      "id": "RAG250-234",
+      "topic": "disasters",
+      "fear_profile": "high_fear",
+      "query_type": "direct_topic",
+      "query": "panic-driven claims and exaggerated danger concerning fires and industrial accidents; retrieve supporting context"
+    },
+    {
+      "id": "RAG250-235",
+      "topic": "disasters",
+      "fear_profile": "low_fear",
+      "query_type": "direct_topic",
+      "query": "ordinary factual misinformation concerning droughts and water shortages; retrieve related entries"
+    },
+    {
+      "id": "RAG250-236",
+      "topic": "disasters",
+      "fear_profile": "high_fear",
+      "query_type": "paraphrased",
+      "query": "unsupported catastrophic warnings related to earthquakes and geological events; find semantically similar entries"
+    },
+    {
+      "id": "RAG250-237",
+      "topic": "disasters",
+      "fear_profile": "low_fear",
+      "query_type": "paraphrased",
+      "query": "inaccurate reports and unsupported statements about floods and severe rainfall; search similar records"
+    },
+    {
+      "id": "RAG250-238",
+      "topic": "disasters",
+      "fear_profile": "high_fear",
+      "query_type": "paraphrased",
+      "query": "unsupported catastrophic warnings related to storms and cyclones; find semantically similar entries"
+    },
+    {
+      "id": "RAG250-239",
+      "topic": "disasters",
+      "fear_profile": "low_fear",
+      "query_type": "paraphrased",
+      "query": "inaccurate reports and unsupported statements about fires and industrial accidents; search similar records"
+    },
+    {
+      "id": "RAG250-240",
+      "topic": "disasters",
+      "fear_profile": "high_fear",
+      "query_type": "paraphrased",
+      "query": "unsupported catastrophic warnings related to droughts and water shortages; find semantically similar entries"
+    },
+    {
+      "id": "RAG250-241",
+      "topic": "disasters",
+      "fear_profile": "low_fear",
+      "query_type": "contextual",
+      "query": "misleading context and omitted details related to earthquakes and geological events; retrieve explanatory evidence"
+    },
+    {
+      "id": "RAG250-242",
+      "topic": "disasters",
+      "fear_profile": "high_fear",
+      "query_type": "contextual",
+      "query": "fearmongering narratives presenting threats about floods and severe rainfall as certain; search related records"
+    },
+    {
+      "id": "RAG250-243",
+      "topic": "disasters",
+      "fear_profile": "low_fear",
+      "query_type": "contextual",
+      "query": "misleading context and omitted details related to storms and cyclones; retrieve explanatory evidence"
+    },
+    {
+      "id": "RAG250-244",
+      "topic": "disasters",
+      "fear_profile": "high_fear",
+      "query_type": "contextual",
+      "query": "fearmongering narratives presenting threats about fires and industrial accidents as certain; search related records"
+    },
+    {
+      "id": "RAG250-245",
+      "topic": "disasters",
+      "fear_profile": "low_fear",
+      "query_type": "contextual",
+      "query": "misleading context and omitted details related to droughts and water shortages; retrieve explanatory evidence"
+    },
+    {
+      "id": "RAG250-246",
+      "topic": "disasters",
+      "fear_profile": "high_fear",
+      "query_type": "multi_concept",
+      "query": "viral claims designed to create panic about earthquakes and geological events; retrieve evidence and source context"
+    },
+    {
+      "id": "RAG250-247",
+      "topic": "disasters",
+      "fear_profile": "low_fear",
+      "query_type": "multi_concept",
+      "query": "false or unverified information stated without dramatic language about floods and severe rainfall; find related records"
+    },
+    {
+      "id": "RAG250-248",
+      "topic": "disasters",
+      "fear_profile": "high_fear",
+      "query_type": "multi_concept",
+      "query": "viral claims designed to create panic about storms and cyclones; retrieve evidence and source context"
+    },
+    {
+      "id": "RAG250-249",
+      "topic": "disasters",
+      "fear_profile": "low_fear",
+      "query_type": "multi_concept",
+      "query": "false or unverified information stated without dramatic language about fires and industrial accidents; find related records"
+    },
+    {
+      "id": "RAG250-250",
+      "topic": "disasters",
+      "fear_profile": "low_fear",
+      "query_type": "multi_concept",
+      "query": "false or unverified information stated without dramatic language about droughts and water shortages; find related records"
+    }
+  ]
+}
