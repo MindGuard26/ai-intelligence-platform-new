@@ -44,3 +44,32 @@ yarn-error.log*
 writer.py
 project_dump_agents.txt
 project_dump_rag.txt
+
+
+# Datasets
+/datasets/
+
+# Python dependencies
+.venv/
+venv/
+
+# Python generated files
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local project reports and dumps
+project_dump*.txt
+project_report.txt
+
+# Environment variables
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Operating system files
+Thumbs.db
